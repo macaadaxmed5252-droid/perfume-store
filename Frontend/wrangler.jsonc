@@ -1,0 +1,9 @@
+{
+  "name": "udgoon",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-08-04",
+  "assets": { "directory": "./dist", "binding": "ASSETS", "not_found_handling": "single-page-application", "run_worker_first": ["/api/*"] },
+  // Replace with the address Render gives you. PROXY_SECRET is a secret and never goes in this file.
+  "vars": { "BACKEND_URL": "https://udgoon-api.onrender.com" },
+  "observability": { "enabled": true }
+}

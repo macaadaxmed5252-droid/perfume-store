@@ -1,0 +1,22 @@
+# Render reads this file: New > Blueprint. The free plan sleeps after 15 quiet minutes and wakes on the next visit.
+services:
+  - type: web
+    name: udgoon-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: Backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - { key: NODE_VERSION, value: "24" }
+      - { key: NODE_ENV, value: production }
+      - { key: DB_NAME, value: fragrance }
+      - { key: APP_ORIGINS, sync: false }
+      - { key: MONGODB_URI, sync: false }
+      - { key: CLOUDINARY_CLOUD_NAME, sync: false }
+      - { key: CLOUDINARY_API_KEY, sync: false }
+      - { key: CLOUDINARY_API_SECRET, sync: false }
+      - { key: JWT_SECRET, generateValue: true }
+      - { key: PROXY_SECRET, generateValue: true }

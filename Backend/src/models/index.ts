@@ -1,0 +1,88 @@
+import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
+import { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, MAX_QTY, ORDER_STATUSES, PAYMENT_METHODS, ROLES } from '../shared/schemas.ts';
+import type { IAddress, IAudit, ICart, IImage, IOrder, IProduct, IReview, ISession, ITaxonomy, IUser } from './types.ts';
+
+mongoose.set('strictQuery', 'throw');
+const text = { type: String, required: true, trim: true } as const;
+const whole = { type: Number, required: true, min: 0, validate: { validator: Number.isInteger, message: '{PATH} must be a whole number' } } as const;
+const ref = (model: string) => ({ type: Schema.Types.ObjectId, ref: model, required: true }) as const;
+const opts = { timestamps: true, strict: 'throw' } as const;
+
+const addressSchema = new Schema<IAddress>({
+  label: text, fullName: text, phone: text, city: text, district: text, street: text,
+  notes: { type: String, default: '' }, isDefault: { type: Boolean, default: false },
+});
+const userSchema = new Schema<IUser>({
+  name: { ...text, maxlength: 60 }, email: { ...text, lowercase: true, unique: true },
+  passwordHash: { type: String, required: true }, role: { type: String, enum: ROLES, default: 'user', required: true },
+  phone: { type: String, default: '' }, avatar: { type: Schema.Types.ObjectId, ref: 'Image', default: null },
+  isActive: { type: Boolean, default: true, required: true }, mustChangePassword: { type: Boolean, default: false, required: true },
+  pinHash: { type: String, default: null },
+  loginFails: { type: Number, default: 0 }, loginLockedUntil: { type: Date, default: null },
+  pinFails: { type: Number, default: 0 }, pinLockedUntil: { type: Date, default: null },
+  addresses: { type: [addressSchema], default: [] },
+  wishlist: { type: [{ type: Schema.Types.ObjectId, ref: 'Product' }], default: [] },
+  recent: { type: [{ type: Schema.Types.ObjectId, ref: 'Product' }], default: [] },
+}, opts);
+userSchema.index({ createdAt: -1 });
+
+const sessionSchema = new Schema<ISession>({ tokenHash: { type: String, required: true, unique: true }, user: ref('User'), expiresAt: { type: Date, required: true } }, opts);
+sessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+sessionSchema.index({ user: 1 });
+
+const taxonomy = () => new Schema<ITaxonomy>({ name: text, slug: { type: String, required: true, unique: true }, description: { type: String, default: '' } }, opts);
+const imageSchema = new Schema<IImage>({ /** Only without Cloudinary. */ data: { type: Buffer }, mime: { type: String, enum: ['image/webp', 'image/jpeg', 'image/png'], required: true }, kind: { type: String, enum: ['avatar', 'product'], required: true }, owner: ref('User') }, opts);
+
+const art = { shape: { type: String, enum: BOTTLE_SHAPES, required: true }, tint: { type: String, required: true } };
+const productSchema = new Schema<IProduct>({
+  name: text, slug: { type: String, required: true, unique: true }, brand: ref('Brand'), category: ref('Category'), description: text,
+  gender: { type: String, enum: GENDERS, required: true }, concentration: { type: String, enum: CONCENTRATIONS, required: true }, family: { type: String, enum: FAMILIES, required: true },
+  notes: { top: { type: [String], required: true }, heart: { type: [String], required: true }, base: { type: [String], required: true } },
+  variants: { type: [new Schema({ sizeMl: whole, priceCents: whole, stock: whole })], required: true },
+  images: { type: [{ type: Schema.Types.ObjectId, ref: 'Image' }], default: [] }, art,
+  isActive: { type: Boolean, default: true, required: true }, isFeatured: { type: Boolean, default: false, required: true },
+  ratingAvg: { type: Number, default: 0, required: true }, ratingCount: { type: Number, default: 0, required: true }, soldCount: { type: Number, default: 0, required: true },
+  minPriceCents: whole,
+}, opts);
+productSchema.index({ isActive: 1, isFeatured: -1, createdAt: -1 });
+productSchema.index({ brand: 1 });
+productSchema.index({ category: 1 });
+
+const cartSchema = new Schema<ICart>({
+  user: { ...ref('User'), unique: true },
+  items: { type: [new Schema({ product: ref('Product'), variantId: { type: Schema.Types.ObjectId, required: true }, quantity: { type: Number, required: true, min: 1, max: MAX_QTY } }, { _id: false })], default: [] },
+}, { ...opts, optimisticConcurrency: true });
+
+const orderSchema = new Schema<IOrder>({
+  number: { type: String, required: true, unique: true }, user: ref('User'), idempotencyKey: { type: String, required: true },
+  status: { type: String, enum: ORDER_STATUSES, default: 'placed', required: true },
+  items: { type: [new Schema({ product: ref('Product'), variantId: { type: Schema.Types.ObjectId, required: true }, name: text, slug: text, brand: text, sizeMl: whole, priceCents: whole, quantity: whole, image: { type: Schema.Types.ObjectId, default: null }, art }, { _id: false })], required: true },
+  subtotalCents: whole, shippingCents: whole, totalCents: whole,
+  address: { fullName: text, phone: text, city: text, district: text, street: text, notes: { type: String, default: '' } },
+  payment: { method: { type: String, enum: PAYMENT_METHODS, required: true }, status: { type: String, enum: ['pending', 'paid', 'refunded', 'void'], required: true }, provider: { type: String, default: '' }, phone: { type: String, default: '' }, reference: { type: String, default: '' } },
+  history: { type: [new Schema({ status: { type: String, enum: ORDER_STATUSES, required: true }, at: { type: Date, required: true }, note: { type: String, default: '' } }, { _id: false })], required: true },
+}, opts);
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ user: 1, idempotencyKey: 1 }, { unique: true });
+orderSchema.index({ createdAt: -1 });
+
+const reviewSchema = new Schema<IReview>({ product: ref('Product'), user: ref('User'), rating: { ...whole, min: 1, max: 5 }, title: text, comment: text }, opts);
+reviewSchema.index({ product: 1, user: 1 }, { unique: true });
+const auditSchema = new Schema<IAudit>({ actor: ref('User'), actorName: text, action: text, target: text }, opts);
+auditSchema.index({ createdAt: -1 });
+
+export const User = mongoose.model('User', userSchema);
+export const Session = mongoose.model('Session', sessionSchema);
+export const Category = mongoose.model('Category', taxonomy());
+export const Brand = mongoose.model('Brand', taxonomy());
+export const Image = mongoose.model('Image', imageSchema);
+export const Product = mongoose.model('Product', productSchema);
+export const Cart = mongoose.model('Cart', cartSchema);
+export const Order = mongoose.model('Order', orderSchema);
+export const Review = mongoose.model('Review', reviewSchema);
+export const Audit = mongoose.model('Audit', auditSchema);
+
+export type WithId<T> = T & { _id: Types.ObjectId };
+export type UserDoc = HydratedDocument<IUser>;
+export type ProductRow = WithId<IProduct>;
+export type OrderRow = WithId<IOrder>;
