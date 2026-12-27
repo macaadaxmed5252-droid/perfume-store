@@ -5,9 +5,10 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import type { Role } from '@shared/schemas.ts';
 import { CAMPAIGN } from '../lib/scenes.ts';
 import { useSession } from '../lib/session.tsx';
-import { useNoticeAlerts, useUnread, useWaiting } from '../lib/waiting.ts';
+import { useUnread, useWaiting } from '../lib/waiting.ts';
 import { Footer } from './Footer.tsx';
 import { Logo } from './Logo.tsx';
+import { NoticeAlert } from './NoticeAlert.tsx';
 import { Avatar, Failed, IconButton, Rows } from './ui.tsx';
 import { ApiError } from '../lib/api.ts';
 
@@ -24,7 +25,6 @@ export function StoreLayout() {
   const { user, cart, wished } = useSession(), navigate = useNavigate(), location = useLocation();
   const [menu, setMenu] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState('');
   const unread = useUnread()?.count ?? 0, isAdmin = user?.role === 'admin';
-  useNoticeAlerts();
   const here = location.pathname + location.search;
   useEffect(() => { setMenu(false); setSearch(false); }, [here]);
   const find = (e: FormEvent) => { e.preventDefault(); if (q.trim()) navigate(`/shop?q=${encodeURIComponent(q.trim())}`); };
@@ -32,6 +32,7 @@ export function StoreLayout() {
   return (
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only z-50 rounded-full bg-plum-700 px-4 py-2 text-white focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+      <NoticeAlert />
       <header className="pointer-events-none sticky top-0 z-40 px-3 pt-3 sm:px-5">
         <div className="pointer-events-auto mx-auto grid h-16 max-w-[86rem] grid-cols-[1fr_auto_1fr] items-center rounded-full border border-sand/80 bg-ivory/95 px-2 shadow-[0_10px_40px_-18px_rgb(31_10_41/0.45)] backdrop-blur-md sm:px-3">
           <div className="flex items-center lg:pl-3">
