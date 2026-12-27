@@ -1,5 +1,5 @@
 import type { Types } from 'mongoose';
-import type { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, OrderStatus, PAYMENT_METHODS, Role } from '../shared/schemas.ts';
+import type { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, HELP_STATUSES, HELP_TOPICS, OrderStatus, PAYMENT_METHODS, Role } from '../shared/schemas.ts';
 
 type Id = Types.ObjectId;
 interface Stamps { createdAt: Date; updatedAt: Date }
@@ -30,4 +30,6 @@ export interface IOrder extends Stamps {
   history: { status: OrderStatus; at: Date; note: string }[];
 }
 export interface IReview extends Stamps { product: Id; user: Id; rating: number; title: string; comment: string }
+export interface INotice extends Stamps { user: Id; kind: 'order' | 'help'; title: string; text: string; link: string; isRead: boolean }
+export interface IHelp extends Stamps { user: Id; order: Id | null; topic: (typeof HELP_TOPICS)[number]; status: (typeof HELP_STATUSES)[number]; messages: { from: 'customer' | 'store'; text: string; at: Date }[] }
 export interface IAudit extends Stamps { actor: Id; actorName: string; action: string; target: string }

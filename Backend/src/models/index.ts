@@ -1,6 +1,6 @@
 import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
-import { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, MAX_QTY, ORDER_STATUSES, PAYMENT_METHODS, ROLES } from '../shared/schemas.ts';
-import type { IAddress, IAudit, ICart, IImage, IOrder, IProduct, IReview, ISession, ITaxonomy, IUser } from './types.ts';
+import { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, HELP_STATUSES, HELP_TOPICS, MAX_QTY, ORDER_STATUSES, PAYMENT_METHODS, ROLES } from '../shared/schemas.ts';
+import type { IAddress, IAudit, ICart, IHelp, IImage, INotice, IOrder, IProduct, IReview, ISession, ITaxonomy, IUser } from './types.ts';
 
 mongoose.set('strictQuery', 'throw');
 const text = { type: String, required: true, trim: true } as const;
@@ -66,8 +66,17 @@ orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ user: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ createdAt: -1 });
 
-const reviewSchema = new Schema<IReview>({ product: ref('Product'), user: ref('User'), rating: { ...whole, min: 1, max: 5 }, title: text, comment: text }, opts);
+const reviewSchema = new Schema<IReview>({ product: ref('Product'), user: ref('User'), rating: { ...whole, min: 1, max: 5 }, title: { type: String, default: '', trim: true }, comment: { type: String, default: '', trim: true } }, opts);
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
+const noticeSchema = new Schema<INotice>({ user: ref('User'), kind: { type: String, enum: ['order', 'help'], required: true }, title: text, text, link: text, isRead: { type: Boolean, default: false, required: true } }, opts);
+noticeSchema.index({ user: 1, _id: -1 });
+const helpSchema = new Schema<IHelp>({
+  user: ref('User'), order: { type: Schema.Types.ObjectId, ref: 'Order', default: null },
+  topic: { type: String, enum: HELP_TOPICS, required: true }, status: { type: String, enum: HELP_STATUSES, default: 'open', required: true },
+  messages: { type: [new Schema({ from: { type: String, enum: ['customer', 'store'], required: true }, text, at: { type: Date, required: true } }, { _id: false })], required: true },
+}, opts);
+helpSchema.index({ user: 1, updatedAt: -1 });
+helpSchema.index({ status: 1, updatedAt: -1 });
 const auditSchema = new Schema<IAudit>({ actor: ref('User'), actorName: text, action: text, target: text }, opts);
 auditSchema.index({ createdAt: -1 });
 
@@ -80,6 +89,8 @@ export const Product = mongoose.model('Product', productSchema);
 export const Cart = mongoose.model('Cart', cartSchema);
 export const Order = mongoose.model('Order', orderSchema);
 export const Review = mongoose.model('Review', reviewSchema);
+export const Notice = mongoose.model('Notice', noticeSchema);
+export const Help = mongoose.model('Help', helpSchema);
 export const Audit = mongoose.model('Audit', auditSchema);
 
 export type WithId<T> = T & { _id: Types.ObjectId };

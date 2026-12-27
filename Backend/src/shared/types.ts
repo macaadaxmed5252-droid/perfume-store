@@ -1,5 +1,5 @@
 /** API response shapes shared with the frontend. */
-import type { OrderStatus, Role, ProductInput, BOTTLE_SHAPES, GENDERS, CONCENTRATIONS, FAMILIES } from './schemas.ts';
+import type { OrderStatus, Role, ProductInput, BOTTLE_SHAPES, GENDERS, CONCENTRATIONS, FAMILIES, HELP_STATUSES, HELP_TOPICS } from './schemas.ts';
 
 export interface Page<T> { items: T[]; page: number; pages: number; total: number }
 export interface Address { id: string; label: string; fullName: string; phone: string; city: string; district: string; street: string; notes: string; isDefault: boolean }
@@ -32,6 +32,13 @@ export interface Payment {
 }
 export interface PaymentPage extends Page<Payment> { paidCents: number; refundedCents: number; paidCount: number }
 export interface Review { id: string; rating: number; title: string; comment: string; author: string; createdAt: string; product?: { name: string; slug: string } | null }
+/** Perfumes that arrived and still wait for stars, and the reviews already written. */
+export interface MyReviews { waiting: (Omit<OrderItem, 'priceCents' | 'quantity'> & { orderId: string; orderNumber: string })[]; done: Review[]; /** Orders that have not arrived yet. */ onTheWay: number }
+export interface Notice { id: string; kind: 'order' | 'help'; title: string; text: string; link: string; isRead: boolean; createdAt: string }
+export interface HelpRequest {
+  id: string; topic: (typeof HELP_TOPICS)[number]; status: (typeof HELP_STATUSES)[number]; order: { id: string; number: string } | null;
+  messages: { from: 'customer' | 'store'; text: string; at: string }[]; customer?: { name: string; email: string } | null; createdAt: string; updatedAt: string;
+}
 export interface AdminUser { id: string; name: string; email: string; phone: string; role: Role; isActive: boolean; avatarUrl: string | null; orderCount: number; createdAt: string }
 export interface AuditEntry { id: string; actor: string; action: string; target: string; at: string }
 export interface Stats {

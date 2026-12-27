@@ -49,7 +49,7 @@ export function Footer() {
         </div>
         <Column title="Shop" links={Object.values(CAMPAIGN).map((c) => [c.to, c.nav] as const)} />
         {collections.length > 0 && <Column title="Collections" links={collections} />}
-        <Column title="Help and account" links={[['/services', 'Delivery and payment', LifeBuoy], ['/account/orders', 'Track an order', Package], ['/account', 'My account', LayoutDashboard], ['/account/wishlist', 'Wishlist', Heart], ['/bag', 'Shopping bag', ShoppingBag], ['/about', `About ${BRAND.name}`, Info], ['/', 'Home', House]]} />
+        <Column title="Help and account" links={[['/services', 'Delivery and payment', LifeBuoy], ['/account/help', 'Ask for help', MessageCircle], ['/account/orders', 'Track an order', Package], ['/account', 'My account', LayoutDashboard], ['/account/wishlist', 'Wishlist', Heart], ['/bag', 'Shopping bag', ShoppingBag], ['/about', `About ${BRAND.name}`, Info], ['/', 'Home', House]]} />
       </div>
       <div className="wrap flex flex-wrap items-center justify-between gap-4 border-t border-white/10 py-5 text-sm"><p>© {new Date().getFullYear()} {BRAND.name}. {BRAND.tagline}.</p><button type="button" onClick={() => window.scrollTo({ top: 0 })} className="group inline-flex min-h-11 items-center gap-2 font-medium text-white">Back to top<span className="grid size-9 place-items-center rounded-full border border-white/20 transition group-hover:-translate-y-0.5 group-hover:border-champagne"><ArrowUp className="size-4" aria-hidden /></span></button></div>
     </footer>

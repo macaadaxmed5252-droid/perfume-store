@@ -1,10 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { Heart, LogOut, Menu, Search, ShoppingBag, Store, User, X } from 'lucide-react';
-import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
+import { ArrowLeft, Bell, Heart, LogOut, Menu, Search, ShoppingBag, Store, User, X } from 'lucide-react';
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import type { Role } from '@shared/schemas.ts';
 import { CAMPAIGN } from '../lib/scenes.ts';
 import { useSession } from '../lib/session.tsx';
+import { useNoticeAlerts, useUnread, useWaiting } from '../lib/waiting.ts';
 import { Footer } from './Footer.tsx';
 import { Logo } from './Logo.tsx';
 import { Avatar, Failed, IconButton, Rows } from './ui.tsx';
@@ -22,6 +23,8 @@ const Count = ({ n }: { n: number }) => (n > 0 ? <motion.span key={n} aria-hidde
 export function StoreLayout() {
   const { user, cart, wished } = useSession(), navigate = useNavigate(), location = useLocation();
   const [menu, setMenu] = useState(false), [search, setSearch] = useState(false), [q, setQ] = useState('');
+  const unread = useUnread()?.count ?? 0, isAdmin = user?.role === 'admin';
+  useNoticeAlerts();
   const here = location.pathname + location.search;
   useEffect(() => { setMenu(false); setSearch(false); }, [here]);
   const find = (e: FormEvent) => { e.preventDefault(); if (q.trim()) navigate(`/shop?q=${encodeURIComponent(q.trim())}`); };
@@ -41,9 +44,10 @@ export function StoreLayout() {
           </nav>
           <div className="flex items-center justify-end">
             <IconButton icon={search ? X : Search} label={search ? 'Close search' : 'Search'} aria-expanded={search} onClick={() => { setSearch(!search); setMenu(false); }} className="hidden sm:grid" />
-            {user?.role !== 'admin' && <Link to="/account/wishlist" aria-label={`Wishlist, ${wished.size} saved`} title="Wishlist" className="relative hidden size-10 place-items-center rounded-full transition hover:bg-orchid-100 min-[360px]:grid sm:size-11"><Heart className={`size-5 transition ${wished.size ? 'fill-plum-700 text-plum-700' : ''}`} aria-hidden /><Count n={wished.size} /></Link>}
+            {user?.role === 'user' && <Link to="/account/notifications" aria-label={`Notifications, ${unread} new`} title="Notifications" className="relative grid size-10 place-items-center rounded-full transition hover:bg-orchid-100 sm:size-11"><Bell className="size-5" aria-hidden /><Count n={unread} /></Link>}
+            {!isAdmin && <Link to="/account/wishlist" aria-label={`Wishlist, ${wished.size} saved`} title="Wishlist" className={`relative hidden size-10 place-items-center rounded-full transition hover:bg-orchid-100 sm:grid sm:size-11 ${user ? '' : 'min-[360px]:grid'}`}><Heart className={`size-5 transition ${wished.size ? 'fill-plum-700 text-plum-700' : ''}`} aria-hidden /><Count n={wished.size} /></Link>}
             <Link to={home} aria-label={user ? 'My account' : 'Sign in'} title={user ? user.name : 'Sign in'} className="grid size-10 place-items-center rounded-full transition hover:bg-orchid-100 sm:size-11">{user ? <Avatar name={user.name} url={user.avatarUrl} size="size-8" /> : <User className="size-5" aria-hidden />}</Link>
-            {user?.role !== 'admin' && <Link to="/bag" aria-label={`Bag, ${cart.count} items`} className="relative grid size-11 place-items-center rounded-full bg-plum-700 text-white transition hover:bg-plum-600 lg:ml-1"><ShoppingBag className="size-5" aria-hidden /><Count n={cart.count} /></Link>}
+            {!isAdmin && <Link to="/bag" aria-label={`Bag, ${cart.count} items`} className="relative grid size-11 place-items-center rounded-full bg-plum-700 text-white transition hover:bg-plum-600 lg:ml-1"><ShoppingBag className="size-5" aria-hidden /><Count n={cart.count} /></Link>}
           </div>
         </div>
         <AnimatePresence>
@@ -58,6 +62,7 @@ export function StoreLayout() {
       </header>
       <main id="main" className="flex-1"><PageMotion><Outlet /></PageMotion></main>
       <Footer />
+      {isAdmin && <><div aria-hidden className="h-20 bg-plum-950" /><Link to="/admin" className="fixed bottom-4 left-4 z-40 inline-flex min-h-12 items-center gap-2 rounded-full border border-white/25 bg-plum-700 pr-6 pl-5 font-semibold text-white shadow-xl transition hover:bg-plum-600"><ArrowLeft className="size-5" aria-hidden />Back to dashboard</Link></>}
     </div>
   );
 }
@@ -72,12 +77,16 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
 }
 export type SideLink = readonly [to: string, label: string, icon: typeof User];
 export function Dashboard({ links, admin }: { links: readonly SideLink[]; admin?: boolean }) {
-  const { user, logout, wished } = useSession(), navigate = useNavigate();
+  const { user, logout, wished } = useSession(), navigate = useNavigate(), waiting = useWaiting(Boolean(admin)), unread = useUnread();
+  const counts: Record<string, number | undefined> = { '/account/wishlist': wished.size, '/account/notifications': unread?.count, '/admin/orders': waiting?.orders, '/admin/help': waiting?.help };
+  // On phones the menu scrolls sideways: bring the open page into view.
+  const menu = useRef<HTMLElement>(null), { pathname } = useLocation();
+  useEffect(() => { const m = menu.current, on = m?.querySelector<HTMLElement>('[aria-current="page"]'); if (m && on) m.scrollLeft += on.getBoundingClientRect().left - m.getBoundingClientRect().left - (m.clientWidth - on.offsetWidth) / 2; }, [pathname]);
   const item = 'flex min-h-11 shrink-0 items-center gap-3 rounded-xl px-3.5 text-sm font-medium transition-colors';
   const idle = admin ? 'text-orchid-200 hover:bg-white/10 hover:text-white' : 'text-ink/80 hover:bg-orchid-100';
   const nav = (
     <>
-      {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/admin' || to === '/account'} className={({ isActive }) => `${item} ${isActive ? (admin ? 'bg-ivory text-plum-800' : 'bg-plum-700 text-white') : idle}`}><Icon className="size-4.5" aria-hidden />{label}{to === '/account/wishlist' && wished.size > 0 && <span className="ml-auto rounded-full bg-champagne px-2 text-xs leading-5 font-bold text-plum-950">{wished.size}</span>}</NavLink>)}
+      {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/admin' || to === '/account'} className={({ isActive }) => `${item} ${isActive ? (admin ? 'bg-ivory text-plum-800' : 'bg-plum-700 text-white') : idle}`}><Icon className="size-4.5" aria-hidden />{label}{(counts[to] ?? 0) > 0 && <span className="ml-auto rounded-full bg-champagne px-2 text-xs leading-5 font-bold text-plum-950">{counts[to]}</span>}</NavLink>)}
       {admin && <Link to="/" className={`${item} ${idle}`}><Store className="size-4.5" aria-hidden />View store</Link>}
       <button type="button" className={`${item} ${idle}`} onClick={() => { navigate('/'); void logout(); }}><LogOut className="size-4.5" aria-hidden />Sign out</button>
     </>
@@ -86,13 +95,13 @@ export function Dashboard({ links, admin }: { links: readonly SideLink[]; admin?
   if (admin) return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15.5rem_minmax(0,1fr)]">
       <aside className="flex flex-col gap-4 bg-plum-900 p-4 text-white lg:sticky lg:top-0 lg:h-dvh lg:gap-6 lg:py-6"><Logo light />
-        <nav aria-label="Admin" className="flex gap-1 overflow-x-auto lg:flex-1 lg:flex-col">{nav}</nav><div className="hidden lg:block">{who}</div></aside>
+        <nav ref={menu} aria-label="Admin" className="flex gap-1 overflow-x-auto lg:flex-1 lg:flex-col">{nav}</nav><div className="hidden lg:block">{who}</div></aside>
       <main className="min-w-0 p-4 sm:p-6 lg:p-10"><PageMotion><Outlet /></PageMotion></main>
     </div>
   );
   return (
     <div className="wrap gap-10 pt-8 lg:grid lg:grid-cols-[14rem_minmax(0,1fr)] lg:pt-12">
-      <aside className="mb-8 lg:sticky lg:top-28 lg:mb-0 lg:self-start">{who}<nav aria-label="Account" className="mt-5 flex gap-1 overflow-x-auto lg:flex-col">{nav}</nav></aside>
+      <aside className="mb-8 lg:sticky lg:top-28 lg:mb-0 lg:self-start">{who}<nav ref={menu} aria-label="Account" className="mt-5 flex gap-1 overflow-x-auto lg:flex-col">{nav}</nav></aside>
       <div className="min-w-0"><Outlet /></div>
     </div>
   );

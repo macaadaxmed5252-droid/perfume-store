@@ -2,13 +2,15 @@ import { Router } from 'express';
 import { currentUser, requireRole } from '../lib/auth.ts';
 import { AppError, conflict, notFound } from '../lib/errors.ts';
 import { idParam, parse, rateLimit, searchWords } from '../lib/http.ts';
-import { Brand, Cart, Category, Image, Order, Product, Review, User, type OrderRow } from '../models/index.ts';
+import { Brand, Cart, Category, Help, Image, Notice, Order, Product, Review, User, type OrderRow } from '../models/index.ts';
 import { orderDto, productDto, type PopulatedProduct } from '../services/dto.ts';
 import { changeStatus, placeOrder, priceCart, readCart, setCartItem } from '../services/orders.ts';
+import { addMessage, listHelp, readHelp } from '../services/help.ts';
+import { noticeDto } from '../services/notices.ts';
 import { listPayments } from '../services/payments.ts';
 import { imageUrl, usesCloudinary } from '../services/images.ts';
-import { cancelSchema, cartItemSchema, cartItemsSchema, cartQuantitySchema, checkoutSchema, idsQuerySchema, MAX_RECENT, pageQuerySchema, productQuerySchema, recentSchema, reviewSchema, slugSchema, USER_CANCELLABLE, type SORTS } from '../shared/schemas.ts';
-import type { Page, Review as ReviewDto, Taxonomy } from '../shared/types.ts';
+import { cancelSchema, cartItemSchema, cartItemsSchema, cartQuantitySchema, checkoutSchema, helpMessageSchema, helpSchema, idsQuerySchema, MAX_RECENT, pageQuerySchema, productQuerySchema, readNoticesSchema, recentSchema, reviewSchema, slugSchema, USER_CANCELLABLE, type SORTS } from '../shared/schemas.ts';
+import type { MyReviews, Page, Review as ReviewDto, Taxonomy } from '../shared/types.ts';
 
 export const pageOf = <T>(items: T[], page: number, size: number, total: number): Page<T> => ({ items, page, total, pages: Math.max(1, Math.ceil(total / size)) });
 export const findProducts = (filter: object) => Product.find(filter).populate('brand').populate('category');
@@ -170,6 +172,56 @@ export function shopperRoutes(limits: boolean) {
     const { reason } = parse(cancelSchema, req.body);
     res.json({ order: orderDto(await changeStatus({ _id: idParam(req), user: currentUser(req)._id }, 'cancelled', `Cancelled by customer: ${reason}`, USER_CANCELLABLE)) });
   });
+  r.get('/my-reviews', async (req, res) => {
+    const user = currentUser(req)._id;
+    const [orders, written, onTheWay] = await Promise.all([
+      Order.find({ user, status: 'delivered' }).sort({ createdAt: -1 }).lean<OrderRow[]>(),
+      Review.find({ user }).sort({ createdAt: -1 }).populate<{ product: { _id: unknown; name: string; slug: string } | null }>('product', 'name slug').lean(),
+      Order.countDocuments({ user, status: { $nin: ['delivered', 'cancelled'] } }),
+    ]);
+    // One line per perfume, however often it was ordered.
+    const seen = new Set(written.map((v) => String(v.product?._id))), waiting: MyReviews['waiting'] = [];
+    for (const o of orders.map((x) => orderDto(x))) for (const { priceCents: _p, quantity: _q, ...item } of o.items) {
+      if (seen.has(item.productId)) continue;
+      seen.add(item.productId);
+      waiting.push({ ...item, orderId: o.id, orderNumber: o.number });
+    }
+    const done = written.map((v): ReviewDto => ({ id: String(v._id), rating: v.rating, title: v.title, comment: v.comment, author: '', createdAt: v.createdAt.toISOString(), product: v.product && { name: v.product.name, slug: v.product.slug } }));
+    res.json({ waiting, done, onTheWay } satisfies MyReviews);
+  });
+
+  r.get('/notifications', async (req, res) => {
+    const { page } = parse(pageQuerySchema, req.query), filter = { user: currentUser(req)._id };
+    const [rows, total] = await Promise.all([Notice.find(filter).sort({ _id: -1 }).skip((page - 1) * 12).limit(12).lean(), Notice.countDocuments(filter)]);
+    res.json(pageOf(rows.map(noticeDto), page, 12, total));
+  });
+  /** Asked every few seconds by the header, so it stays small. */
+  r.get('/notifications/unread', async (req, res) => {
+    const filter = { user: currentUser(req)._id, isRead: false };
+    const [count, latest] = await Promise.all([Notice.countDocuments(filter), Notice.findOne(filter).sort({ _id: -1 }).lean()]);
+    res.json({ count, latest: latest && noticeDto(latest) });
+  });
+  r.post('/notifications/read', async (req, res) => {
+    await Notice.updateMany({ user: currentUser(req)._id, isRead: false, _id: { $lte: parse(readNoticesSchema, req.body).upTo } }, { $set: { isRead: true } });
+    res.status(204).end();
+  });
+
+  const helpLimit = rateLimit(limits ? 20 : 10_000, 10 * 60_000);
+  r.get('/help', async (req, res) => { res.json(await listHelp({ user: currentUser(req)._id }, parse(pageQuerySchema, req.query).page, 8)); });
+  r.post('/help', helpLimit, async (req, res) => {
+    const user = currentUser(req)._id, input = parse(helpSchema, req.body);
+    if (input.orderId && !(await Order.exists({ _id: input.orderId, user }))) throw notFound('The order');
+    const help = await Help.create({ user, order: input.orderId ?? null, topic: input.topic, messages: [{ from: 'customer', text: input.message, at: new Date() }] });
+    res.status(201).json({ id: String(help._id) });
+  });
+  r.get('/help/:id', async (req, res) => { res.json({ help: await readHelp({ _id: idParam(req), user: currentUser(req)._id }) }); });
+  /** Writing again opens a solved request again. */
+  r.post('/help/:id/messages', helpLimit, async (req, res) => {
+    const filter = { _id: idParam(req), user: currentUser(req)._id };
+    await addMessage(filter, 'customer', parse(helpMessageSchema, req.body).message, 'open');
+    res.json({ help: await readHelp(filter) });
+  });
+
   r.post('/products/:id/reviews', async (req, res) => {
     const u = currentUser(req), product = idParam(req), input = parse(reviewSchema, req.body);
     if (!(await Order.exists({ user: u._id, status: 'delivered', 'items.product': product }))) throw new AppError(403, 'NOT_PURCHASED', 'You can review a perfume after it is delivered to you');

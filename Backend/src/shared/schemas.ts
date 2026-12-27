@@ -108,7 +108,21 @@ export const cancelSchema = z.strictObject({ reason: words('Reason', 3, 200) });
 export const MAX_RECENT = 12;
 export const recentSchema = z.strictObject({ ids: z.array(objectId).min(1).max(MAX_RECENT) });
 export const idsQuerySchema = z.strictObject({ ids: z.string().regex(/^[a-f0-9]{24}(,[a-f0-9]{24}){0,11}$/, 'Invalid list').transform((v) => v.split(',')) });
-export const reviewSchema = z.strictObject({ rating: wholeNumber('Rating', 1, 5), title: words('Title', 3, 80), comment: words('Review', 10, 1000) });
+/** May stay empty, but not hold only numbers or symbols. */
+const optionalWords = (label: string, max: number) => optionalText(label, max).refine((v) => v === '' || hasLetter.test(v), `${label} must contain words, not only numbers`).default('');
+/** The stars are enough; the words are optional. */
+export const reviewSchema = z.strictObject({ rating: wholeNumber('Rating', 1, 5), title: optionalWords('Title', 80), comment: optionalWords('Review', 1000) });
+
+export const HELP_TOPICS = ['Order or delivery', 'Damaged or wrong perfume', 'Payment or refund', 'Something else'] as const;
+export const HELP_STATUSES = ['open', 'solved'] as const;
+export const MAX_HELP_MESSAGES = 60;
+const helpText = words('Message', 5, 1500);
+export const helpSchema = z.strictObject({ topic: z.enum(HELP_TOPICS, 'Choose a topic'), orderId: objectId.optional(), message: helpText });
+export const helpMessageSchema = z.strictObject({ message: helpText });
+export const helpReplySchema = z.strictObject({ message: helpText, solved: z.boolean().default(false) });
+export const helpStatusSchema = z.strictObject({ status: z.enum(HELP_STATUSES) });
+/** Marks this notification and every older one as read. */
+export const readNoticesSchema = z.strictObject({ upTo: objectId });
 
 const notes = z.array(nameText('Note', 40)).min(1, 'Add at least one note').max(8, 'Use at most 8 notes');
 export const variantSchema = z.strictObject({
@@ -145,6 +159,7 @@ export const productQuerySchema = z.strictObject({
 export const pageQuerySchema = z.strictObject({ page });
 export const adminProductQuerySchema = z.strictObject({ q: search, page, state: z.enum(['active', 'hidden', 'low']).optional() });
 export const adminOrderQuerySchema = z.strictObject({ q: search, page, status: z.enum(ORDER_STATUSES).optional() });
+export const adminHelpQuerySchema = z.strictObject({ page, status: z.enum(HELP_STATUSES).optional() });
 export const adminUserQuerySchema = z.strictObject({ q: search, page, role: z.enum(ROLES).optional() });
 export const statsQuerySchema = z.strictObject({ days: z.enum(['7', '30', '90', '365']).default('30').transform(Number) });
 export const performanceQuerySchema = z.strictObject({ year: z.string().regex(/^20\d{2}$/, 'Invalid year').transform(Number).optional() });

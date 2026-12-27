@@ -1,4 +1,4 @@
-import { BadgeCheck, Boxes, ClipboardList, Heart, History, LayoutDashboard, MapPin, MessageSquare, Package, ReceiptText, ShieldCheck, Tags, User, Users } from 'lucide-react';
+import { BadgeCheck, Bell, Boxes, ClipboardList, Heart, History, LayoutDashboard, LifeBuoy, MapPin, MessageSquare, Package, ReceiptText, ShieldCheck, Star, Tags, User, Users } from 'lucide-react';
 import { Component, lazy, Suspense, type ReactNode } from 'react';
 import { Route, Routes } from 'react-router';
 import { Dashboard, RequireRole, StoreLayout, type SideLink } from './components/Layout.tsx';
@@ -23,6 +23,14 @@ const Wishlist = lazy(() => import('./pages/account/Wishlist.tsx'));
 const Addresses = lazy(() => import('./pages/account/Addresses.tsx'));
 const Profile = lazy(() => import('./pages/account/Profile.tsx'));
 const Security = lazy(() => import('./pages/account/Security.tsx'));
+const Notifications = lazy(() => import('./pages/account/Notifications.tsx'));
+const MyReviews = lazy(() => import('./pages/account/Reviews.tsx'));
+const help = () => import('./pages/account/Help.tsx');
+const Help = lazy(help);
+const HelpThread = lazy(() => help().then((m) => ({ default: m.HelpThread })));
+const adminHelp = () => import('./pages/admin/Help.tsx');
+const AdminHelp = lazy(adminHelp);
+const HelpAnswer = lazy(() => adminHelp().then((m) => ({ default: m.HelpAnswer })));
 const Stats = lazy(() => import('./pages/admin/Stats.tsx'));
 const Products = lazy(() => import('./pages/admin/Products.tsx'));
 const ProductForm = lazy(() => import('./pages/admin/ProductForm.tsx'));
@@ -34,8 +42,8 @@ const AdminUsers = lazy(() => import('./pages/admin/Users.tsx'));
 const Reviews = lazy(() => import('./pages/admin/Reviews.tsx'));
 const Activity = lazy(() => import('./pages/admin/Activity.tsx'));
 
-const ACCOUNT: SideLink[] = [['/account', 'Overview', LayoutDashboard], ['/account/orders', 'Orders', Package], ['/account/transactions', 'Transactions', ReceiptText], ['/account/wishlist', 'Wishlist', Heart], ['/account/addresses', 'Addresses', MapPin], ['/account/profile', 'Profile', User], ['/account/security', 'Security', ShieldCheck]];
-const ADMIN: SideLink[] = [['/admin', 'Dashboard', LayoutDashboard], ['/admin/orders', 'Orders', ClipboardList], ['/admin/transactions', 'Transactions', ReceiptText], ['/admin/products', 'Products', Boxes], ['/admin/brands', 'Brands', BadgeCheck], ['/admin/categories', 'Categories', Tags], ['/admin/users', 'Users', Users], ['/admin/reviews', 'Reviews', MessageSquare], ['/admin/activity', 'Activity', History], ['/admin/profile', 'Profile', User], ['/admin/security', 'Security', ShieldCheck]];
+const ACCOUNT: SideLink[] = [['/account', 'Overview', LayoutDashboard], ['/account/notifications', 'Notifications', Bell], ['/account/orders', 'Orders', Package], ['/account/reviews', 'Reviews', Star], ['/account/help', 'Help', LifeBuoy], ['/account/transactions', 'Transactions', ReceiptText], ['/account/wishlist', 'Wishlist', Heart], ['/account/addresses', 'Addresses', MapPin], ['/account/profile', 'Profile', User], ['/account/security', 'Security', ShieldCheck]];
+const ADMIN: SideLink[] = [['/admin', 'Dashboard', LayoutDashboard], ['/admin/orders', 'Orders', ClipboardList], ['/admin/transactions', 'Transactions', ReceiptText], ['/admin/products', 'Products', Boxes], ['/admin/brands', 'Brands', BadgeCheck], ['/admin/categories', 'Categories', Tags], ['/admin/users', 'Users', Users], ['/admin/reviews', 'Reviews', MessageSquare], ['/admin/help', 'Help', LifeBuoy], ['/admin/activity', 'Activity', History], ['/admin/profile', 'Profile', User], ['/admin/security', 'Security', ShieldCheck]];
 
 class Boundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   override state = { failed: false };
@@ -63,6 +71,10 @@ export function App() {
             <Route index element={page(<Overview />)} />
             <Route path="orders" element={page(<Orders />)} />
             <Route path="orders/:id" element={page(<OrderPage />)} />
+            <Route path="notifications" element={page(<Notifications />)} />
+            <Route path="reviews" element={page(<MyReviews />)} />
+            <Route path="help" element={page(<Help />)} />
+            <Route path="help/:id" element={page(<HelpThread />)} />
             <Route path="transactions" element={page(<Payments />)} />
             <Route path="wishlist" element={page(<Wishlist />)} />
             <Route path="addresses" element={page(<Addresses />)} />
@@ -82,6 +94,8 @@ export function App() {
           <Route path="categories" element={page(<Taxonomies key="categories" kind="categories" />)} />
           <Route path="users" element={page(<AdminUsers />)} />
           <Route path="reviews" element={page(<Reviews />)} />
+          <Route path="help" element={page(<AdminHelp />)} />
+          <Route path="help/:id" element={page(<HelpAnswer />)} />
           <Route path="activity" element={page(<Activity />)} />
           <Route path="profile" element={page(<Profile />)} />
           <Route path="security" element={page(<Security />)} />

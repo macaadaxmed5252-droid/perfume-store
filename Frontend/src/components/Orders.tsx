@@ -8,7 +8,7 @@ import { Totals } from '../pages/Bag.tsx';
 import { ProductVisual } from './Bottle.tsx';
 import { StatusBadge } from './ui.tsx';
 
-const STEPS: readonly (readonly [OrderStatus, string])[] = [['placed', 'We received your order'], ['confirmed', 'The store accepted it'], ['packed', 'Wrapped and ready to leave'], ['shipped', 'On its way to you'], ['delivered', 'Handed over at your address']];
+const STEPS: readonly (readonly [OrderStatus, string])[] = [['placed', 'We received your order'], ['confirmed', 'The store accepted it'], ['packed', 'Packed and ready to leave'], ['shipped', 'On its way to you'], ['delivered', 'Handed over at your address']];
 export function Tracking({ order }: { order: Order }) {
   const cancelled = order.status === 'cancelled', done = new Map(order.history.map((h) => [h.status, h]));
   const steps = cancelled ? order.history.map((h) => [h.status, h.status === 'cancelled' ? 'This order was cancelled' : STEPS.find(([s]) => s === h.status)![1]] as const) : STEPS;

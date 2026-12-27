@@ -14,7 +14,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-4a1d5c?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express_5-c9a46a?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-c9a46a?style=for-the-badge&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/API_tests-92-c9a46a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/API_tests-99-c9a46a?style=for-the-badge)
 
 [Screenshots](#screenshots) · [Features](#features) · [Built with](#built-with) · [Getting started](#getting-started) · [Deployment](#deployment)
 
@@ -56,13 +56,17 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 - **Shop as a guest.** The bag is saved and joins the account after signing in.
 - **Check out** with cash on delivery or mobile money (sandbox), confirmed with a 4-digit PIN.
 - **Follow every order**, cancel it before it is packed, and download a PDF invoice once it is paid.
-- **Keep** a wishlist, recently viewed perfumes, addresses and reviews.
+- **Get notified** in the store at every step of an order, from confirmed to delivered.
+- **Review** each perfume with stars once it has arrived.
+- **Ask for help** or send a complaint about an order, and read the answer in the same place.
+- **Keep** a wishlist, recently viewed perfumes and addresses.
 
 ### For the admin
 
 - **Dashboard** with sales, orders, customers, brands, cities and payment methods, all computed from real orders.
 - **Products** with photos, sizes, prices, stock and low-stock warnings.
 - **Orders** that move step by step from placed to delivered.
+- **Help requests**: answer customers, mark requests as solved, and see on the menu what is waiting.
 - **Customers, reviews, brands and categories**, plus an activity log of admin changes.
 
 ### Security

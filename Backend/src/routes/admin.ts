@@ -4,13 +4,15 @@ import { currentUser, requireRole } from '../lib/auth.ts';
 import { hashSecret, randomCode } from '../lib/crypto.ts';
 import { AppError, conflict, notFound } from '../lib/errors.ts';
 import { escapeRegex, idParam, parse, slugify } from '../lib/http.ts';
-import { Audit, Brand, Category, Image, Order, Product, Review, Session, User, type OrderRow, type WithId } from '../models/index.ts';
+import { Audit, Brand, Category, Help, Image, Order, Product, Review, Session, User, type OrderRow, type WithId } from '../models/index.ts';
 import { orderDto } from '../services/dto.ts';
 import { deleteImages, imageUrl, MAX_IMAGE_BYTES, saveImage } from '../services/images.ts';
+import { addMessage, listHelp, readHelp } from '../services/help.ts';
+import { notifyReply } from '../services/notices.ts';
 import { changeStatus } from '../services/orders.ts';
 import { listPayments } from '../services/payments.ts';
 import { performance, storeStats } from '../services/stats.ts';
-import { adminOrderQuerySchema, adminProductQuerySchema, adminUserQuerySchema, orderStatusSchema, pageQuerySchema, performanceQuerySchema, productSchema, statsQuerySchema, taxonomySchema, userUpdateSchema, type ProductInput } from '../shared/schemas.ts';
+import { adminHelpQuerySchema, adminOrderQuerySchema, adminProductQuerySchema, adminUserQuerySchema, helpReplySchema, helpStatusSchema, orderStatusSchema, pageQuerySchema, performanceQuerySchema, productSchema, statsQuerySchema, taxonomySchema, userUpdateSchema, type ProductInput } from '../shared/schemas.ts';
 import type { AdminUser, AuditEntry, Review as ReviewDto } from '../shared/types.ts';
 import { asProducts, findProducts, pageOf, refreshRating, searchFilter, taxonomyList } from './store.ts';
 
@@ -42,6 +44,12 @@ export function adminRoutes() {
   r.get('/stats', async (req, res) => { res.json(await storeStats(parse(statsQuerySchema, req.query).days, LOW_STOCK)); });
   r.get('/performance', async (req, res) => { res.json(await performance(parse(performanceQuerySchema, req.query).year)); });
   r.get('/payments', async (req, res) => { res.json(await listPayments(parse(pageQuerySchema, req.query).page)); });
+
+  /** The numbers on the menu: what still needs the store's attention. */
+  r.get('/waiting', async (_req, res) => {
+    const [orders, help] = await Promise.all([Order.countDocuments({ status: 'placed' }), Help.countDocuments({ status: 'open' })]);
+    res.json({ orders, help });
+  });
 
   r.get('/products', async (req, res) => {
     const q = parse(adminProductQuerySchema, req.query);
@@ -181,6 +189,25 @@ export function adminRoutes() {
     res.json({ temporaryPassword });
   });
 
+  r.get('/help', async (req, res) => {
+    const { page, status } = parse(adminHelpQuerySchema, req.query);
+    res.json(await listHelp(status ? { status } : {}, page, SIZE, true));
+  });
+  r.get('/help/:id', async (req, res) => { res.json({ help: await readHelp({ _id: idParam(req) }, true) }); });
+  r.post('/help/:id/messages', async (req, res) => {
+    const _id = idParam(req), input = parse(helpReplySchema, req.body);
+    const saved = await addMessage({ _id }, 'store', input.message, input.solved ? 'solved' : 'open');
+    await notifyReply(saved.user, _id, input.solved);
+    await audit(req, 'Answered help request', saved.topic);
+    res.json({ help: await readHelp({ _id }, true) });
+  });
+  r.patch('/help/:id', async (req, res) => {
+    const _id = idParam(req), { status } = parse(helpStatusSchema, req.body), old = await Help.findByIdAndUpdate(_id, { $set: { status } });
+    if (!old) throw notFound('The help request');
+    await audit(req, status === 'solved' ? 'Solved help request' : 'Reopened help request', old.topic);
+    res.json({ help: await readHelp({ _id }, true) });
+  });
+
   r.get('/reviews', async (req, res) => {
     const { page } = parse(pageQuerySchema, req.query);
     const [rows, total] = await Promise.all([Review.find().sort({ createdAt: -1 }).skip((page - 1) * SIZE).limit(SIZE).populate<{ user: { name: string } | null }>('user', 'name').populate<{ product: { name: string; slug: string } | null }>('product', 'name slug').lean(), Review.countDocuments()]);
@@ -190,7 +217,7 @@ export function adminRoutes() {
     const old = await Review.findByIdAndDelete(idParam(req));
     if (!old) throw notFound('The review');
     await refreshRating(old.product);
-    await audit(req, 'Deleted review', old.title);
+    await audit(req, 'Deleted review', old.title || `${old.rating} of 5 stars`);
     res.status(204).end();
   });
   r.get('/audit', async (req, res) => {

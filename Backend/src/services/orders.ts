@@ -7,6 +7,7 @@ import { MAX_QTY, NEXT_STATUS, shippingFor, type checkoutSchema, type OrderStatu
 import type { Cart as CartDto, CartLine } from '../shared/types.ts';
 import type { PopulatedProduct } from './dto.ts';
 import { imageUrl } from './images.ts';
+import { notifyStep } from './notices.ts';
 
 const PIN_TRIES = 5, LOCK_MS = 15 * 60_000;
 
@@ -156,7 +157,10 @@ export async function changeStatus(filter: { _id: string; user?: Types.ObjectId 
         }
       }
       await order.save({ session });
-      return order.toObject() as unknown as OrderRow;
+      const row = order.toObject() as unknown as OrderRow;
+      // Customers who cancel by themselves already know.
+      if (!filter.user) await notifyStep(row, note, session);
+      return row;
     });
   } finally {
     await session.endSession();

@@ -1,17 +1,17 @@
-import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, Minus, Plus, Star } from 'lucide-react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Check, Minus, Plus } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { MAX_QTY, reviewSchema } from '@shared/schemas.ts';
+import { MAX_QTY } from '@shared/schemas.ts';
 import type { Page, Product, Review } from '@shared/types.ts';
 import { ProductVisual } from '../components/Bottle.tsx';
 import { GRID, isSoldOut, ProductCard, SoldOut, WishButton } from '../components/ProductCard.tsx';
+import { ReviewForm } from '../components/ReviewForm.tsx';
 import { useToast } from '../components/toast.tsx';
-import { Button, Failed, Field, FormError, IconButton, Pagination, Rows, Stars } from '../components/ui.tsx';
+import { Button, Failed, IconButton, Pagination, Rows, Stars } from '../components/ui.tsx';
 import { api } from '../lib/api.ts';
 import { cap, date, money } from '../lib/format.ts';
-import { useForm } from '../lib/form.ts';
 import { useSession } from '../lib/session.tsx';
 import { useRecordView } from '../lib/recent.tsx';
 import { RecentlyViewed } from '../components/Recent.tsx';
@@ -19,25 +19,13 @@ import { RecentlyViewed } from '../components/Recent.tsx';
 export function Stepper({ value, max, onChange, disabled }: { value: number; max: number; onChange: (n: number) => void; disabled?: boolean }) {
   return <div className="inline-flex items-center rounded-full border border-sand bg-white"><IconButton icon={Minus} label="One less" disabled={disabled || value <= 1} onClick={() => onChange(value - 1)} /><span aria-live="polite" className="w-6 text-center font-semibold tabular-nums">{value}</span><IconButton icon={Plus} label="One more" disabled={disabled || value >= Math.min(max, MAX_QTY)} onClick={() => onChange(value + 1)} /></div>;
 }
-function ReviewForm({ id, slug }: { id: string; slug: string }) {
-  const qc = useQueryClient(), toast = useToast();
-  const f = useForm(reviewSchema, { rating: 0, title: '', comment: '' }, async (data) => { await api.post(`/products/${id}/reviews`, data); toast('Thank you for your review'); await Promise.all([qc.invalidateQueries({ queryKey: ['reviews', id] }), qc.invalidateQueries({ queryKey: ['product', slug] })]); });
-  return (
-    <form noValidate onSubmit={f.onSubmit} className="panel mb-8 space-y-4 p-5 sm:p-6">
-      <h3 className="display text-xl">How does it wear on you?</h3>
-      <fieldset><legend className="mb-1 text-sm font-medium">Rating</legend><div className="flex">{[1, 2, 3, 4, 5].map((n) => <label key={n} className="cursor-pointer p-1.5"><input type="radio" name="rating" className="peer sr-only" checked={f.values.rating === n} onChange={() => f.set('rating', n)} /><Star className={`size-7 rounded transition peer-focus-visible:outline-2 peer-focus-visible:outline-orchid-500 hover:scale-110 ${n <= f.values.rating ? 'fill-champagne text-champagne' : 'text-orchid-300'}`} aria-hidden /><span className="sr-only">{n} of 5</span></label>)}</div>{f.errors['rating'] && <p className="text-sm text-danger">Choose from 1 to 5 stars</p>}</fieldset>
-      <Field label="Title" maxLength={80} {...f.text('title')} /><Field label="Your review" rows={4} maxLength={1000} {...f.text('comment')} />
-      <FormError>{f.errors['form']}</FormError><Button type="submit" busy={f.busy}>Post review</Button>
-    </form>
-  );
-}
 function Reviews({ product, canReview }: { product: Product; canReview: boolean }) {
   const [page, setPage] = useState(1);
   const r = useQuery({ queryKey: ['reviews', product.id, page], queryFn: () => api.get<Page<Review>>(`/products/${product.id}/reviews?page=${page}`), placeholderData: keepPreviousData });
   return (
     <section className="mt-16 max-w-3xl lg:mt-24"><div className="mb-6 flex flex-wrap items-center gap-4"><h2 className="display text-3xl">Reviews</h2><Stars value={product.ratingAvg} count={product.ratingCount} /></div>
-      {canReview && <ReviewForm id={product.id} slug={product.slug} />}
-      {r.isPending ? <Rows n={2} /> : r.isError ? <Failed error={r.error} retry={() => void r.refetch()} /> : r.data.total === 0 ? <p className="text-muted">No reviews yet. Customers can write one after delivery.</p> : <ul className="divide-y divide-sand">{r.data.items.map((v) => <li key={v.id} className="py-5"><div className="flex flex-wrap items-center gap-3"><Stars value={v.rating} /><span className="text-sm text-muted">{v.author}, {date(v.createdAt)}</span></div><h3 className="mt-2 font-semibold">{v.title}</h3><p className="mt-1 break-words whitespace-pre-line text-ink/85">{v.comment}</p></li>)}</ul>}
+      {canReview && <div className="panel mb-8 p-5 sm:p-6"><h3 className="display mb-3 text-xl">How does it wear on you?</h3><ReviewForm productId={product.id} name={product.name} /></div>}
+      {r.isPending ? <Rows n={2} /> : r.isError ? <Failed error={r.error} retry={() => void r.refetch()} /> : r.data.total === 0 ? <p className="text-muted">No reviews yet. Customers can write one after delivery.</p> : <ul className="divide-y divide-sand">{r.data.items.map((v) => <li key={v.id} className="py-5"><div className="flex flex-wrap items-center gap-3"><Stars value={v.rating} /><span className="text-sm text-muted">{v.author}, {date(v.createdAt)}</span></div>{v.title && <h3 className="mt-2 font-semibold">{v.title}</h3>}{v.comment && <p className="mt-1 break-words whitespace-pre-line text-ink/85">{v.comment}</p>}</li>)}</ul>}
       {r.data && <Pagination page={r.data.page} pages={r.data.pages} onPage={setPage} />}
     </section>
   );

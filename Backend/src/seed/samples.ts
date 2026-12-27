@@ -8,7 +8,7 @@ import mongoose from 'mongoose';
 import { loadConfig } from '../config.ts';
 import { connect } from '../db.ts';
 import { hashSecret, randomCode } from '../lib/crypto.ts';
-import { Cart, Order, Product, Review, Session, User } from '../models/index.ts';
+import { Cart, Help, Notice, Order, Product, Review, Session, User } from '../models/index.ts';
 import { refreshRating } from '../routes/store.ts';
 import { configureImages, deleteImages } from '../services/images.ts';
 import { changeStatus, placeOrder, readCart, setCartItem } from '../services/orders.ts';
@@ -90,6 +90,8 @@ export async function addSamples(password: string, pin: string, now = Date.now()
       await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt: p.at, updatedAt: when(p.end), ...Object.fromEntries(statuses.map((s, n) => [`history.${n}.at`, when(s)])) } });
     }
   }));
+  // Their orders lie in the past, so today's notifications about them would be wrong.
+  await Notice.deleteMany({ user: { $in: await User.find(mine).distinct('_id') } });
   return { customers: PEOPLE.length, orders: plans.length };
 }
 
@@ -109,7 +111,7 @@ export async function removeSamples() {
     } finally { await session.endSession(); }
   }
   const reviewed = await Review.find({ user: { $in: users } }).distinct('product');
-  await Promise.all([Review.deleteMany({ user: { $in: users } }), Cart.deleteMany({ user: { $in: users } }), Session.deleteMany({ user: { $in: users } }), deleteImages({ owner: { $in: users }, kind: 'avatar' })]);
+  await Promise.all([Review.deleteMany({ user: { $in: users } }), Notice.deleteMany({ user: { $in: users } }), Help.deleteMany({ user: { $in: users } }), Cart.deleteMany({ user: { $in: users } }), Session.deleteMany({ user: { $in: users } }), deleteImages({ owner: { $in: users }, kind: 'avatar' })]);
   for (const p of reviewed) await refreshRating(p);
   await User.deleteMany({ _id: { $in: users } });
   return { customers: users.length, orders: orders.length };
