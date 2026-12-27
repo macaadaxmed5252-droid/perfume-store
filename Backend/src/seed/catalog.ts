@@ -16,6 +16,13 @@ export const BRANDS = [
   ['Jean Paul Gaultier', 'Playful French perfumes, best known for Le Male.'],
   ['Hermès', 'The Paris house behind Terre d’Hermès.'],
   ['Valentino', 'Modern Roman style, warm with vanilla.'],
+  ['Lancôme', 'The Paris house behind La Vie Est Belle.'],
+  ['Yves Saint Laurent', 'Bold Paris perfumes, home of Libre and Black Opium.'],
+  ['Prada', 'Milan elegance with a modern twist.'],
+  ['Carolina Herrera', 'New York glamour, best known for Good Girl.'],
+  ['Maison Francis Kurkdjian', 'A Paris perfume house loved by collectors.'],
+  ['Lattafa', 'Rich perfumes from Dubai at a friendly price.'],
+  ['Al Haramain', 'An Arabian perfume house with a love of oud and amber.'],
 ] as const;
 export const CATEGORIES = [
   ['Signature Scents', 'Everyday perfumes with real character.'],
@@ -26,16 +33,16 @@ export const CATEGORIES = [
   ['Gift Editions', 'Beautiful bottles, ready to give.'],
 ] as const;
 
-const ILLUSTRATION = 'The picture is an illustration, so the original bottle and box look different.';
 /**
- * Added to the description. The other designer photos come from Unsplash (Bleu de Chanel 2b0JeJTEclQ, Terre d’Hermès 3Uok0yNjrHY, Eros 7_yGs3wx6B4,
- * Stronger With You tgqnnQfq6C8) and Pexels (Sauvage 15722457, Ombré Leather 7487827), whose licenses need no credit.
+ * Photo credits added to the description. The other designer photos need no credit. Unsplash: Bleu de Chanel 2b0JeJTEclQ, Terre d’Hermès 3Uok0yNjrHY,
+ * Eros 7_yGs3wx6B4, Stronger With You tgqnnQfq6C8, La Vie Est Belle M3PWXjCiRbQ, No. 5 -W7o_WC102U, Oud Satin Mood nQ0PBCGcFi0, Oud for Glory R5f_kjqxV7c.
+ * Pexels: Sauvage 15722457, Ombré Leather 7487827, Dior Homme Intense 17945893, Libre 8981521, Black Opium 30405425, Good Girl 14635172,
+ * Coco Mademoiselle 4248713, Miss Dior 32630385, Amber Oud 16125095.
  */
 export const PHOTO_NOTES: Record<string, string> = {
-  'Dior Homme Intense': ILLUSTRATION,
-  'Uomo Born in Roma Intense': ILLUSTRATION,
   Aventus: 'Photo: Alan Abdulkadir on Flickr, cropped, CC BY 2.0 (creativecommons.org/licenses/by/2.0).',
   'Le Male': 'Photo: Restrepodesign on Wikimedia Commons, cropped, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
+  Paradoxe: 'Photo: Jacek Halicki on Wikimedia Commons, cropped, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0).',
 };
 type Row = [name: string, brand: number, category: number, gender: ProductInput['gender'], concentration: ProductInput['concentration'], family: ProductInput['family'],
   /** The 50 ml price (12 ml for oils), or the exact sizes as [ml, dollars] for perfumes sold in their own sizes. */
@@ -77,7 +84,7 @@ export const PRODUCTS: Row[] = [
   ['Mandarin Silk', 4, 2, 'women', 'Eau de Toilette', 'Citrus', 'Mandarin, Bergamot', 'Orange Blossom, Osmanthus', 'White Musk, Sandalwood', 61, 'arch', '#f0a04b', false, 'Mandarin peel and a silk scarf in the breeze'],
   ['Hojari Gold', 5, 5, 'unisex', 'Parfum', 'Amber', 'Hojari Frankincense, Bitter Orange', 'Myrrh, Honey', 'Amber, Cedar', 174, 'square', '#e0b04a', true, 'The palest frankincense tears, warmed by hand'],
   ['Cambaar Oil', 5, 4, 'men', 'Perfume Oil', 'Amber', 'Clove, Cinnamon', 'Amber, Rose', 'Sandalwood, Musk', 78, 'tall', '#93391f', false, 'Deep amber oil in the old Somali style'],
-  // Well-known designer perfumes, with photos of the real bottles. PHOTO_NOTES lists the exceptions and the credits.
+  // Well-known designer perfumes, with photos of the real bottles. One without a photo in images/ stays hidden until an admin adds it.
   ['Sauvage', 6, 0, 'men', 'Eau de Toilette', 'Woody', 'Bergamot, Pepper', 'Lavender, Geranium', 'Ambroxan, Cedar', [[60, 105], [100, 142]], 'tall', '#3f3733', true, 'Fresh, peppery and instantly recognisable'],
   ['Bleu de Chanel', 7, 0, 'men', 'Eau de Parfum', 'Woody', 'Grapefruit, Lemon', 'Ginger, Jasmine', 'Incense, Sandalwood', [[50, 128], [100, 173]], 'square', '#5a4a40', true, 'Clean citrus over polished woods, right for almost any day'],
   ['Stronger With You Intensely', 8, 1, 'men', 'Eau de Parfum', 'Amber', 'Pink Pepper, Juniper', 'Cinnamon, Lavender', 'Vanilla, Amber', [[50, 105], [100, 130]], 'round', '#b5622c', true, 'Sweet, glowing amber made for cold evenings'],
@@ -88,4 +95,17 @@ export const PRODUCTS: Row[] = [
   ['Dior Homme Intense', 6, 1, 'men', 'Eau de Parfum', 'Woody', 'Lavender, Bergamot', 'Iris, Ambrette', 'Vetiver, Cedar', [[50, 125], [100, 173]], 'tall', '#a9805f', false, 'Powdery iris over warm woods, best after dark'],
   ['Terre d’Hermès', 13, 0, 'men', 'Eau de Toilette', 'Citrus', 'Orange, Grapefruit', 'Pepper, Geranium', 'Vetiver, Cedar', [[50, 100], [100, 145]], 'square', '#d9813a', false, 'Bitter orange over dry, mineral earth'],
   ['Uomo Born in Roma Intense', 14, 1, 'men', 'Eau de Parfum', 'Amber', 'Vanilla, Bergamot', 'Lavender, Nutmeg', 'Vetiver, Amber', [[50, 134], [100, 172]], 'arch', '#7d3f35', false, 'Modern vanilla and woods for a night out or a formal dinner'],
+  ['Baccarat Rouge 540', 19, 1, 'unisex', 'Eau de Parfum', 'Amber', 'Saffron, Jasmine', 'Amberwood, Ambergris', 'Fir Resin, Cedar', [[70, 360], [200, 715]], 'square', '#c23b3b', true, 'Airy amber and saffron with a trail people ask about'],
+  ['Born in Roma Donna', 14, 0, 'women', 'Eau de Parfum', 'Floral', 'Blackcurrant, Bergamot', 'Jasmine, Jasmine Tea', 'Bourbon Vanilla, Cashmeran', [[50, 145], [100, 180]], 'square', '#e58fa8', true, 'Modern jasmine and vanilla, from the office to dinner'],
+  ['Good Girl', 18, 1, 'women', 'Eau de Parfum', 'Amber', 'Almond, Coffee', 'Jasmine Sambac, Tuberose', 'Tonka Bean, Cocoa', [[50, 137], [80, 164]], 'tall', '#1c2340', true, 'Bright jasmine over dark cocoa, in the famous stiletto bottle'],
+  ['Paradoxe', 17, 0, 'women', 'Eau de Parfum', 'Floral', 'Pear, Bergamot', 'Neroli, Orange Blossom', 'Amber, White Musk', [[90, 185]], 'flask', '#f0b89a', true, 'White flowers wrapped in warm amber and clean musk'],
+  ['Black Opium', 16, 1, 'women', 'Eau de Parfum', 'Gourmand', 'Pink Pepper, Pear', 'Coffee, Jasmine', 'Vanilla, Patchouli', [[50, 140], [90, 174]], 'square', '#2a2226', true, 'Coffee and vanilla made for the night'],
+  ['Libre', 16, 0, 'women', 'Eau de Parfum', 'Floral', 'Lavender, Mandarin', 'Orange Blossom, Jasmine', 'Vanilla, Cedar', [[50, 145], [90, 180]], 'tall', '#d3a25c', true, 'French lavender meets Moroccan orange blossom'],
+  ['La Vie Est Belle', 15, 0, 'women', 'Eau de Parfum', 'Gourmand', 'Pear, Blackcurrant', 'Iris, Orange Blossom', 'Praline, Vanilla', [[50, 133], [100, 166]], 'square', '#f2a48c', true, 'Sweet iris and praline, happy from the first spray'],
+  ['No. 5', 7, 0, 'women', 'Eau de Parfum', 'Floral', 'Aldehydes, Citrus', 'Rose, Jasmine', 'Vanilla, Sandalwood', [[50, 158], [100, 190]], 'square', '#d9a93a', true, 'The powdery floral every other classic is measured against'],
+  ['Miss Dior', 6, 0, 'women', 'Eau de Parfum', 'Floral', 'Lily of the Valley, Peony', 'Rose, Iris', 'White Musk, Sandalwood', [[50, 154], [100, 185]], 'square', '#f0b3ae', true, 'A soft, romantic bouquet for every season'],
+  ['Coco Mademoiselle', 7, 0, 'women', 'Eau de Parfum', 'Floral', 'Orange, Bergamot', 'Rose, Jasmine', 'Patchouli, Vetiver', [[50, 154], [100, 185]], 'square', '#c99a86', true, 'Sparkling orange over elegant patchouli'],
+  ['Amber Oud Bleu Edition', 21, 3, 'unisex', 'Eau de Parfum', 'Woody', 'Lemon, Pink Pepper', 'Ginger, Jasmine', 'Frankincense, Sandalwood', [[60, 62], [200, 110]], 'square', '#2c5fb0', true, 'Fresh citrus and ginger over warm, resinous woods'],
+  ['Oud for Glory', 20, 3, 'unisex', 'Eau de Parfum', 'Oud', 'Saffron, Nutmeg', 'Oud, Patchouli', 'Oud, Musk', [[100, 50]], 'square', '#3a2c52', true, 'Spiced oud with real power, also known as Bade’e Al Oud'],
+  ['Oud Satin Mood', 19, 3, 'unisex', 'Eau de Parfum', 'Oud', 'Violet, Bulgarian Rose', 'Turkish Rose, Oud', 'Vanilla, Benzoin', [[70, 340], [200, 665]], 'square', '#3b2230', true, 'Velvet rose and oud melting into vanilla'],
 ];

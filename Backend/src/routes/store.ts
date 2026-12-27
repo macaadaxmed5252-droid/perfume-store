@@ -14,7 +14,7 @@ export const pageOf = <T>(items: T[], page: number, size: number, total: number)
 export const findProducts = (filter: object) => Product.find(filter).populate('brand').populate('category');
 export const asProducts = (rows: unknown) => (rows as PopulatedProduct[]).map(productDto);
 const SORT: Record<(typeof SORTS)[number], Record<string, 1 | -1>> = {
-  featured: { isFeatured: -1, soldCount: -1, _id: 1 }, newest: { createdAt: -1, _id: 1 }, price_asc: { minPriceCents: 1, _id: 1 },
+  featured: { isFeatured: -1, createdAt: -1, _id: 1 }, newest: { createdAt: -1, _id: 1 }, price_asc: { minPriceCents: 1, _id: 1 },
   price_desc: { minPriceCents: -1, _id: 1 }, rating: { ratingAvg: -1, ratingCount: -1, _id: 1 }, bestselling: { soldCount: -1, _id: 1 },
 };
 async function inOrder(ids: readonly unknown[]) {

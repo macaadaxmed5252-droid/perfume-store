@@ -14,7 +14,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-4a1d5c?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express_5-c9a46a?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-c9a46a?style=for-the-badge&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/API_tests-82-c9a46a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/API_tests-92-c9a46a?style=for-the-badge)
 
 [Screenshots](#screenshots) · [Features](#features) · [Built with](#built-with) · [Getting started](#getting-started) · [Deployment](#deployment)
 
@@ -26,9 +26,13 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 
 ### Shop and product page
 
-| Shop | Product |
+| Women | Product |
 | :---: | :---: |
-| <img src="docs/screenshots/shop.webp" alt="Men's perfumes, newest first" width="100%" /> | <img src="docs/screenshots/product.webp" alt="Product page with sizes and scent notes" width="100%" /> |
+| <img src="docs/screenshots/shop.webp" alt="Women's perfumes" width="100%" /> | <img src="docs/screenshots/product.webp" alt="Product page with sizes and scent notes" width="100%" /> |
+
+| Men | Oud |
+| :---: | :---: |
+| <img src="docs/screenshots/men.webp" alt="Men's perfumes" width="100%" /> | <img src="docs/screenshots/oud.webp" alt="Oud perfumes" width="100%" /> |
 
 ### Admin
 
@@ -38,9 +42,9 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 
 ### Mobile
 
-| Home | Search | Product |
+| Home | Women | Product |
 | :---: | :---: | :---: |
-| <img src="docs/screenshots/m-home.webp" alt="Home on a phone" width="240" /> | <img src="docs/screenshots/m-shop.webp" alt="Search on a phone" width="240" /> | <img src="docs/screenshots/m-product.webp" alt="Product on a phone" width="240" /> |
+| <img src="docs/screenshots/m-home.webp" alt="Home on a phone" width="240" /> | <img src="docs/screenshots/m-shop.webp" alt="Women's perfumes on a phone" width="240" /> | <img src="docs/screenshots/m-product.webp" alt="Product on a phone" width="240" /> |
 
 <sub>The admin pages show sample customers and orders, not real ones.</sub>
 
@@ -151,7 +155,7 @@ npm run build
 npm start
 ```
 
-Open **http://localhost:4000**. The seed adds the admin account and 46 perfumes with photos. It is safe to run again: it never overwrites your edits.
+Open **http://localhost:4000**. The seed adds the admin account and 59 perfumes: 56 with photos, and 3 that stay hidden until you add a photo in the admin area. It is safe to run again: it never overwrites your edits.
 
 > [!TIP]
 > On Windows, after steps 1 and 2 and the first `npm run seed`, double-click **Start Udgoon.cmd**. It builds the site, starts the store and opens it.
@@ -226,10 +230,13 @@ npx wrangler secret put PROXY_SECRET
 
 ## Credits
 
-Most product pictures and all scenes were rendered for this project. Photos of the designer bottles come from [Unsplash](https://unsplash.com) and [Pexels](https://www.pexels.com), except:
+The pictures of the house perfumes and the scenes were rendered for this project. Photos of the designer bottles come from [Unsplash](https://unsplash.com) and [Pexels](https://www.pexels.com), except:
 
 - *Aventus*: [Alan Abdulkadir](https://www.flickr.com/photos/24326549@N04/35154608906), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/), cropped
 - *Le Male*: [Restrepodesign](https://commons.wikimedia.org/wiki/File:JP-Gaultier-Lemale-byRestrepo.png), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped
+- *Paradoxe*: [Jacek Halicki](https://commons.wikimedia.org/wiki/File:2023_Woda_perfumowana_Prada_Paradoxe_(1).jpg), [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), cropped
+
+Some photos were retouched: backgrounds replaced, a tester sticker removed, and light and colour corrected.
 
 Brand names belong to their owners. This project is not affiliated with them.
 

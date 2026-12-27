@@ -30,7 +30,7 @@ export async function seed(admin: { name: string; email: string; password: strin
     const photo = await readFile(new URL(`./images/${slugify(name)}.webp`, import.meta.url)).catch(() => null);
     const image = photo && (await saveImage(photo, 'product', owner));
     await Product.create({
-      images: image ? [image._id] : [],
+      images: image ? [image._id] : [], isActive: image !== null,
       name, slug: slugify(name), brand: brands[b]!._id, category: categories[c]!._id, gender, concentration, family,
       description: `${mood}. It opens with ${list(top).join(' and ').toLowerCase()}, settles into ${list(heart).join(' and ').toLowerCase()}, and stays on the skin with ${list(base).join(' and ').toLowerCase()}.${PHOTO_NOTES[name] ? ` ${PHOTO_NOTES[name]}` : ''}`,
       notes: { top: list(top), heart: list(heart), base: list(base) }, variants, art: { shape, tint }, isFeatured, minPriceCents: Math.min(...variants.map((v) => v.priceCents)),

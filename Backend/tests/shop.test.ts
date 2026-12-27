@@ -8,30 +8,33 @@ describe('catalog', () => {
   const guest = new Client();
   it('lists, filters, sorts and pages', async () => {
     const all = (await guest.get('/products')).body;
-    expect(all).toMatchObject({ total: 46, pages: 4 });
+    // 59 in the catalogue; the three without a photo stay hidden.
+    expect(all).toMatchObject({ total: 56, pages: 5 });
+    expect((await guest.get('/products?q=Baccarat%20Rouge')).body.total).toBe(0);
     const men = (await guest.get('/products?gender=men&sort=price_asc')).body.items;
     expect(men.every((p: any) => p.gender === 'men')).toBe(true);
     const low = men.map((p: any) => Math.min(...p.variants.map((v: any) => v.priceCents)));
     expect(low).toEqual([...low].sort((a, b) => a - b));
-    expect((await guest.get('/products?q=frankincense')).body.total).toBe(3);
+    expect((await guest.get('/products?q=frankincense')).body.total).toBe(4);
     expect((await guest.get('/products?brand=beeyo-heritage')).body.total).toBe(6);
     expect((await guest.get('/products?min=80&max=120')).body.items.every((p: any) => p.variants[0].priceCents >= 8000)).toBe(true);
   });
-  it('sells designer perfumes in their own sizes and is honest about each picture', async () => {
+  it('sells designer perfumes in their own sizes and credits the photos that need it', async () => {
     const p = (await guest.get('/products?q=sauvage')).body.items[0];
     expect(p).toMatchObject({ name: 'Sauvage', gender: 'men', brand: { name: 'Dior' } });
     expect(p.variants.map((v: any) => [v.sizeMl, v.priceCents])).toEqual([[60, 10_500], [100, 14_200]]);
     expect(p.images).toHaveLength(1);
     const about = async (slug: string) => (await guest.get(`/products/${slug}`)).body.product.description as string;
-    expect(await about('dior-homme-intense')).toContain('illustration');
-    expect(await about('terre-d-hermes')).not.toMatch(/illustration|Photo:/);
+    expect(await about('paradoxe')).toContain('CC BY-SA 4.0');
+    expect(await about('terre-d-hermes')).not.toMatch(/Photo:/);
     expect(await about('aventus')).toContain('CC BY 2.0');
     expect(await about('le-male')).toContain('CC BY-SA 4.0');
   });
   it.each([
     ['Dior Sauvage Eau de Toilette', 'sauvage'], ['Bleu de Chanel Eau de Parfum', 'bleu-de-chanel'], ['Creed Aventus', 'aventus'], ["terre d'hermes", 'terre-d-hermes'], ['Terre d’Hermès Eau de Toilette', 'terre-d-hermes'],
     ['Dior Homme Intense', 'dior-homme-intense'], ['Tom Ford Ombre Leather', 'ombre-leather'], ['Jean Paul Gaultier Le Male', 'le-male'], ['Emporio Armani Stronger With You Intensely', 'stronger-with-you-intensely'],
-    ['Valentino Uomo Born in Roma Intense', 'uomo-born-in-roma-intense'], ['Versace  Eros', 'eros'],
+    ['Versace  Eros', 'eros'], ['Lancôme La Vie Est Belle Eau de Parfum', 'la-vie-est-belle'], ['Yves Saint Laurent Libre', 'libre'], ['Yves Saint Laurent Black Opium', 'black-opium'], ['Prada Paradoxe', 'paradoxe'],
+    ['Carolina Herrera Good Girl', 'good-girl'], ['Chanel Coco Mademoiselle', 'coco-mademoiselle'], ['Chanel No. 5', 'no-5'], ['Dior Miss Dior', 'miss-dior'], ['Oud Satin Mood', 'oud-satin-mood'], ['Lattafa Oud for Glory', 'oud-for-glory'], ['Al Haramain Amber Oud', 'amber-oud-bleu-edition'],
   ])('finds "%s" by brand and name together', async (q, slug) => {
     expect((await guest.get(`/products?q=${encodeURIComponent(q)}`)).body.items.map((p: any) => p.slug)).toEqual([slug]);
   });
