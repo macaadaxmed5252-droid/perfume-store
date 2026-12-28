@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowRight, ArrowUpRight, Pause, Play, Plus } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Plus } from 'lucide-react';
 import { motion, useReducedMotion, useScroll, useTransform } from 'motion/react';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -37,20 +37,19 @@ function Hotspots({ items, wide }: { items: Product[]; wide: boolean }) {
  * It starts on the frame that equals the picture, and never loads for people who save data or prefer less motion.
  */
 function Film({ src }: { src: string }) {
-  const ref = useRef<HTMLVideoElement>(null), [ready, setReady] = useState(false), [on, setOn] = useState(true), still = useReducedMotion();
+  const ref = useRef<HTMLVideoElement>(null), [ready, setReady] = useState(false), still = useReducedMotion();
   const skip = still || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   useEffect(() => {
     const v = ref.current;
     if (!v) return;
     v.muted = true; // Browsers only start silent video by themselves.
-    const seen = new IntersectionObserver(([e]) => { if (e?.isIntersecting && on) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.15 });
+    const seen = new IntersectionObserver(([e]) => { if (e?.isIntersecting) v.play().catch(() => {}); else v.pause(); }, { threshold: 0.15 });
     seen.observe(v);
     return () => seen.disconnect();
-  }, [on, src, skip]);
+  }, [src, skip]);
   if (skip) return null;
   return (
-    <><video ref={ref} key={src} src={src} muted loop playsInline preload="auto" aria-hidden tabIndex={-1} onPlaying={() => setReady(true)} className={`absolute inset-0 size-full object-cover transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`} />
-      {ready && <button type="button" onClick={() => setOn(!on)} aria-label={on ? 'Pause the moving picture' : 'Play the moving picture'} className="absolute right-1 bottom-1 z-10 grid size-10 place-items-center rounded-full bg-plum-950/55 text-ivory transition hover:bg-plum-950/80 lg:right-6 lg:bottom-6">{on ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}</button>}</>
+    <video ref={ref} key={src} src={src} muted loop playsInline disablePictureInPicture preload="auto" aria-hidden tabIndex={-1} onPlaying={() => setReady(true)} className={`pointer-events-none absolute inset-0 size-full object-cover transition-opacity duration-700 ${ready ? 'opacity-100' : 'opacity-0'}`} />
   );
 }
 const WHO = [['', 'anyone'], ['women', 'her'], ['men', 'him']] as const;
@@ -82,7 +81,7 @@ function Hero({ items }: { items: Product[] }) {
           <Link to="/shop" className="group mt-6 inline-flex min-h-11 items-center gap-2 font-semibold">See all perfumes<ArrowRight className="size-4 transition group-hover:translate-x-1" aria-hidden /></Link>
         </motion.div>
       </div>
-      {!wide && <div className="relative mx-auto -mt-[20%] aspect-3/4 w-[88%] max-lg:pointer-events-none max-lg:[&_a]:pointer-events-auto max-lg:[&_button]:pointer-events-auto">{picture}</div>}
+      {!wide && <div className="relative mx-auto -mt-[20%] aspect-3/4 w-[88%] max-lg:pointer-events-none max-lg:[&_a]:pointer-events-auto">{picture}</div>}
     </section>
   );
 }
