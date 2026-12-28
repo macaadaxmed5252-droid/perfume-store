@@ -3,6 +3,7 @@ import type { z } from 'zod';
 import { hashSecret, randomCode, verifySecret } from '../lib/crypto.ts';
 import { AppError, conflict, notFound } from '../lib/errors.ts';
 import { Cart, Order, Product, User, type OrderRow, type UserDoc } from '../models/index.ts';
+import { DECLINED_ENDING, TEST_BANK_CODE } from '../shared/cards.ts';
 import { MAX_QTY, NEXT_STATUS, shippingFor, type checkoutSchema, type OrderStatus } from '../shared/schemas.ts';
 import type { Cart as CartDto, CartLine } from '../shared/types.ts';
 import type { PopulatedProduct } from './dto.ts';
@@ -87,6 +88,13 @@ function chargeSandbox(phone: string): string {
   return `TEST-${randomCode(10)}`;
 }
 
+/** SANDBOX ONLY, like the one above. With a real gateway its own page takes the card and the bank code, and this only checks the result. */
+function chargeTestCard(last4: string, code: string): string {
+  if (code !== TEST_BANK_CODE) throw new AppError(402, 'BANK_CODE_WRONG', 'The bank did not accept that code. Please try again.');
+  if (last4 === DECLINED_ENDING) throw new AppError(402, 'PAYMENT_DECLINED', 'The bank declined this test card. Use another card or another way to pay.');
+  return `TEST-${randomCode(10)}`;
+}
+
 export async function placeOrder(user: UserDoc, input: z.output<typeof checkoutSchema>): Promise<OrderRow> {
   const existing = () => Order.findOne({ user: user._id, idempotencyKey: input.idempotencyKey }).lean<OrderRow>();
   const repeat = await existing();
@@ -116,7 +124,9 @@ export async function placeOrder(user: UserDoc, input: z.output<typeof checkoutS
       if (totalCents !== input.expectedTotalCents) throw conflict('PRICE_CHANGED', 'A price in your bag changed. Please check the new total.');
       const payment = input.payment.method === 'cod'
         ? { method: 'cod' as const, status: 'pending' as const }
-        : { method: input.payment.method, status: 'paid' as const, provider: input.payment.provider, phone: input.payment.phone, reference: chargeSandbox(input.payment.phone) };
+        : input.payment.method === 'card_test'
+          ? { method: input.payment.method, status: 'paid' as const, provider: 'Mastercard', last4: input.payment.last4, reference: chargeTestCard(input.payment.last4, input.payment.bankCode) }
+          : { method: input.payment.method, status: 'paid' as const, provider: input.payment.provider, phone: input.payment.phone, reference: chargeSandbox(input.payment.phone) };
       const [order] = await Order.create([{
         number: `UDG-${randomCode(8)}`, user: user._id, idempotencyKey: input.idempotencyKey, items, subtotalCents, shippingCents, totalCents, payment,
         address: { fullName: address.fullName, phone: address.phone, city: address.city, district: address.district, street: address.street, notes: address.notes },

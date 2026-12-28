@@ -26,10 +26,12 @@ export interface IOrder extends Stamps {
   items: { product: Id; variantId: Id; name: string; slug: string; brand: string; sizeMl: number; priceCents: number; quantity: number; image: Id | null; art: Art }[];
   subtotalCents: number; shippingCents: number; totalCents: number;
   address: { fullName: string; phone: string; city: string; district: string; street: string; notes: string };
-  payment: { method: (typeof PAYMENT_METHODS)[number]; status: 'pending' | 'paid' | 'refunded' | 'void'; provider: string; phone: string; reference: string };
+  payment: { method: (typeof PAYMENT_METHODS)[number]; status: 'pending' | 'paid' | 'refunded' | 'void'; provider: string; phone: string; last4?: string; reference: string };
   history: { status: OrderStatus; at: Date; note: string }[];
 }
 export interface IReview extends Stamps { product: Id; user: Id; rating: number; title: string; comment: string }
 export interface INotice extends Stamps { user: Id; kind: 'order' | 'help'; title: string; text: string; link: string; isRead: boolean }
 export interface IHelp extends Stamps { user: Id; order: Id | null; topic: (typeof HELP_TOPICS)[number]; status: (typeof HELP_STATUSES)[number]; messages: { from: 'customer' | 'store'; text: string; at: Date }[] }
+/** One browser on one day (Mogadishu time). Only a hash of its random id is kept, never an IP address. */
+export interface IVisit extends Stamps { day: string; visitor: string; customer: boolean }
 export interface IAudit extends Stamps { actor: Id; actorName: string; action: string; target: string }

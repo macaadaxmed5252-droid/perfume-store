@@ -1,9 +1,9 @@
-import { Order, Product, User } from '../models/index.ts';
+import { Order, Product, User, Visit } from '../models/index.ts';
 import { ORDER_STATUSES } from '../shared/schemas.ts';
 import type { Performance, Stats } from '../shared/types.ts';
 
 const TZ = '+03:00', DAY = 86_400_000, OFFSET = 3 * 3600_000; // Mogadishu
-const dayKey = (t: number) => new Date(t + OFFSET).toISOString().slice(0, 10);
+export const dayKey = (t: number) => new Date(t + OFFSET).toISOString().slice(0, 10);
 
 /** Sales = order totals excluding cancelled orders. */
 export async function storeStats(days: number, lowStockAt: number): Promise<Stats> {
@@ -30,6 +30,11 @@ export async function storeStats(days: number, lowStockAt: number): Promise<Stat
     Order.aggregate<{ _id: unknown; sales: number; orders: number; u: { name: string; email: string }[] }>([{ $match: { ...inRange, ...live } }, { $group: { _id: '$user', sales: { $sum: '$totalCents' }, orders: { $sum: 1 } } }, { $sort: { sales: -1, _id: 1 } }, { $limit: 5 }, { $lookup: { from: 'users', localField: '_id', foreignField: '_id', as: 'u' } }]),
   ]);
   const cents = (s: string) => money.find((m) => m._id === s)?.cents ?? 0;
+  const people = (match: object) => Visit.aggregate<{ all: number; customers: number }>([{ $match: match }, { $group: { _id: '$visitor', customer: { $max: '$customer' } } }, { $group: { _id: null, all: { $sum: 1 }, customers: { $sum: { $cond: ['$customer', 1, 0] } } } }]);
+  const [visitsPerDay, visitors, prevVisitors] = await Promise.all([
+    Visit.aggregate<{ _id: string; n: number }>([{ $match: { day: { $gte: dayKey(from.getTime()) } } }, { $group: { _id: '$day', n: { $sum: 1 } } }]),
+    people({ day: { $gte: dayKey(from.getTime()) } }), people({ day: { $gte: dayKey(before.getTime()), $lt: dayKey(from.getTime()) } }),
+  ]);
   const [perDay, usersPerDay, statuses, top, low, prevOrders, prevCustomers] = await Promise.all([
     Order.aggregate<{ _id: string; sales: number; orders: number }>([{ $match: { ...inRange, ...live } }, { $group: { _id: day, sales: { $sum: '$totalCents' }, orders: { $sum: 1 } } }]),
     User.aggregate<{ _id: string; n: number }>([{ $match: { ...inRange, role: 'user' } }, { $group: { _id: day, n: { $sum: 1 } } }]),
@@ -39,13 +44,13 @@ export async function storeStats(days: number, lowStockAt: number): Promise<Stat
     Order.aggregate<{ sales: number; orders: number }>([{ $match: { ...prev, ...live } }, { $group: total }]),
     User.countDocuments({ ...prev, role: 'user' }),
   ]);
-  const sales = new Map(perDay.map((d) => [d._id, d])), users = new Map(usersPerDay.map((d) => [d._id, d.n])), byStatus = new Map(statuses.map((s) => [s._id, s.n]));
-  const daily = Array.from({ length: days }, (_, i) => { const date = dayKey(from.getTime() + i * DAY); return { date, salesCents: sales.get(date)?.sales ?? 0, orders: sales.get(date)?.orders ?? 0, users: users.get(date) ?? 0 }; });
+  const sales = new Map(perDay.map((d) => [d._id, d])), users = new Map(usersPerDay.map((d) => [d._id, d.n])), visits = new Map(visitsPerDay.map((d) => [d._id, d.n])), byStatus = new Map(statuses.map((s) => [s._id, s.n]));
+  const daily = Array.from({ length: days }, (_, i) => { const date = dayKey(from.getTime() + i * DAY); return { date, salesCents: sales.get(date)?.sales ?? 0, orders: sales.get(date)?.orders ?? 0, users: users.get(date) ?? 0, visitors: visits.get(date) ?? 0 }; });
   const sum = (k: 'salesCents' | 'orders' | 'users') => daily.reduce((s, d) => s + d[k], 0);
   const salesCents = sum('salesCents'), orders = sum('orders');
   return {
     days, daily,
-    kpis: { salesCents, orders, customers: sum('users'), averageCents: orders ? Math.round(salesCents / orders) : 0, prevSalesCents: prevOrders[0]?.sales ?? 0, prevOrders: prevOrders[0]?.orders ?? 0, prevCustomers },
+    kpis: { salesCents, orders, customers: sum('users'), averageCents: orders ? Math.round(salesCents / orders) : 0, prevSalesCents: prevOrders[0]?.sales ?? 0, prevOrders: prevOrders[0]?.orders ?? 0, prevCustomers, visitors: visitors[0]?.all ?? 0, prevVisitors: prevVisitors[0]?.all ?? 0, signedInVisitors: visitors[0]?.customers ?? 0 },
     byStatus: ORDER_STATUSES.map((status) => ({ status, count: byStatus.get(status) ?? 0 })),
     topProducts: top.map((t) => ({ name: t.name, quantity: t.quantity, salesCents: t.sales })),
     lowStock: low.map((p) => ({ id: String(p._id), name: p.name, sizeMl: p.variants.sizeMl, stock: p.variants.stock })),

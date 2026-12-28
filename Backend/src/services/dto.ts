@@ -30,7 +30,7 @@ export function orderDto(o: OrderRow, customer?: WithId<{ name: string; email: s
     items: o.items.map((i) => ({ productId: String(i.product), name: i.name, slug: i.slug, brand: i.brand, sizeMl: i.sizeMl, priceCents: i.priceCents, quantity: i.quantity, image: imageUrl(i.image), art: { shape: i.art.shape, tint: i.art.tint } })),
     subtotalCents: o.subtotalCents, shippingCents: o.shippingCents, totalCents: o.totalCents,
     address: { fullName: o.address.fullName, phone: o.address.phone, city: o.address.city, district: o.address.district, street: o.address.street, notes: o.address.notes },
-    payment: { method: o.payment.method, status: o.payment.status, provider: o.payment.provider, phone: o.payment.phone, reference: o.payment.reference },
+    payment: { method: o.payment.method, status: o.payment.status, provider: o.payment.provider, phone: o.payment.phone, last4: o.payment.last4 ?? '', reference: o.payment.reference },
     history: o.history.map((h) => ({ status: h.status, at: h.at.toISOString(), note: h.note })), createdAt: o.createdAt.toISOString(), invoiceNumber: invoiceNumber(o.number), paidAt: paidAt(o)?.toISOString() ?? null,
     ...(customer === undefined ? {} : { customer: customer && { id: String(customer._id), name: customer.name, email: customer.email } }),
   };

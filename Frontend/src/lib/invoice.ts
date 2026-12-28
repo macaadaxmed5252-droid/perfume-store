@@ -1,6 +1,6 @@
 import type { Order } from '@shared/types.ts';
 import { BRAND, CONTACT } from './brand.ts';
-import { date, money } from './format.ts';
+import { date, money, payName } from './format.ts';
 
 /**
  * The invoice is described once, as marks on an A4 page (595 x 842 points).
@@ -31,7 +31,7 @@ function wrap(s: string, size: number, width: number, lines: number): string[] {
   }
   return out.length > lines ? [...out.slice(0, lines - 1), `${out[lines - 1]!.slice(0, max - 1)}…`] : out;
 }
-export const payText = (o: Order) => (o.payment.method === 'cod' ? 'Cash on delivery' : `${o.payment.provider} (test payment)`);
+export const payText = (o: Order) => payName(o.payment);
 
 export function invoicePages(o: Order): Mark[][] {
   const pages: Mark[][] = [[]], put = (...m: Mark[]) => { pages.at(-1)!.push(...m); };

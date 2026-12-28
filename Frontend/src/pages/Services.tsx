@@ -27,7 +27,7 @@ const CARE: [LucideIcon, string, string][] = [
 ];
 const FACTS: [string, string][] = [
   ['Delivery fee', `${moneyShort(SHIPPING_CENTS)} for each order`], ['Free delivery', `From ${moneyShort(FREE_SHIPPING_CENTS)}`],
-  ['Payment', 'Cash on delivery'], ['Mobile money', 'Practice mode for now, no real money moves'],
+  ['Payment', 'Cash on delivery'], ['Mobile money and Mastercard', 'Practice mode for now, no real money moves'],
   ['Changing your mind', 'Cancel yourself until we pack the order'], ['Most of one bottle', `${MAX_QTY} in one order`],
 ];
 const FAQ = [

@@ -1,7 +1,7 @@
-import { Banknote, Smartphone, Undo2 } from 'lucide-react';
+import { Banknote, CreditCard, Smartphone, Undo2 } from 'lucide-react';
 import { Link } from 'react-router';
 import type { Payment, PaymentPage } from '@shared/types.ts';
-import { date, dateTime, money } from '../lib/format.ts';
+import { date, dateTime, money, payName } from '../lib/format.ts';
 import { InvoiceActions } from './Invoice.tsx';
 
 export function PaymentTotals({ data, paidLabel }: { data: PaymentPage; paidLabel: string }) {
@@ -13,11 +13,11 @@ export function PaymentList({ items, admin }: { items: Payment[]; admin?: boolea
   return (
     <ul className="panel divide-y divide-sand overflow-hidden">
       {items.map((p) => {
-        const back = p.status === 'refunded', Icon = back ? Undo2 : p.method === 'cod' ? Banknote : Smartphone;
+        const back = p.status === 'refunded', Icon = back ? Undo2 : p.method === 'cod' ? Banknote : p.method === 'card_test' ? CreditCard : Smartphone;
         return (
           <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-orchid-100/40 sm:px-5">
             <span className={`grid size-10 shrink-0 place-items-center rounded-full ${back ? 'bg-danger-soft text-danger' : 'bg-orchid-100 text-plum-700'}`}><Icon className="size-4.5" aria-hidden /></span>
-            <div className="min-w-0 flex-1 basis-28 sm:basis-40"><p className="font-semibold">{p.method === 'cod' ? 'Cash on delivery' : `${p.provider} (test)`}</p><p className="text-sm text-muted"><time dateTime={p.paidAt} title={dateTime(p.paidAt)}>{date(p.paidAt)}</time>{back && p.refundedAt && `, refunded ${date(p.refundedAt)}`}</p></div>
+            <div className="min-w-0 flex-1 basis-28 sm:basis-40"><p className="font-semibold">{payName(p)}</p><p className="text-sm text-muted"><time dateTime={p.paidAt} title={dateTime(p.paidAt)}>{date(p.paidAt)}</time>{back && p.refundedAt && `, refunded ${date(p.refundedAt)}`}</p></div>
             <div className="min-w-0 text-sm sm:w-40 max-sm:order-3 max-sm:basis-1/2 max-sm:flex-1 max-sm:pl-14"><Link to={`${admin ? '/admin' : '/account'}/orders/${p.id}`} className="link">{p.orderNumber}</Link><p className="truncate text-muted">{admin ? (p.customer?.name ?? 'Deleted user') : p.reference || `${p.bottles} ${p.bottles === 1 ? 'bottle' : 'bottles'}`}</p></div>
             <p className={`text-right font-semibold sm:w-28 tabular-nums ${back ? 'text-muted line-through' : ''}`}>{money(p.amountCents)}{back && <span className="sr-only"> refunded</span>}</p>
             <div className="max-sm:order-4"><InvoiceActions id={p.id} admin={Boolean(admin)} icons /></div>

@@ -1,6 +1,6 @@
 import mongoose, { Schema, type HydratedDocument, type Types } from 'mongoose';
 import { BOTTLE_SHAPES, CONCENTRATIONS, FAMILIES, GENDERS, HELP_STATUSES, HELP_TOPICS, MAX_QTY, ORDER_STATUSES, PAYMENT_METHODS, ROLES } from '../shared/schemas.ts';
-import type { IAddress, IAudit, ICart, IHelp, IImage, INotice, IOrder, IProduct, IReview, ISession, ITaxonomy, IUser } from './types.ts';
+import type { IAddress, IAudit, ICart, IHelp, IImage, INotice, IOrder, IProduct, IReview, ISession, ITaxonomy, IUser, IVisit } from './types.ts';
 
 mongoose.set('strictQuery', 'throw');
 const text = { type: String, required: true, trim: true } as const;
@@ -59,7 +59,7 @@ const orderSchema = new Schema<IOrder>({
   items: { type: [new Schema({ product: ref('Product'), variantId: { type: Schema.Types.ObjectId, required: true }, name: text, slug: text, brand: text, sizeMl: whole, priceCents: whole, quantity: whole, image: { type: Schema.Types.ObjectId, default: null }, art }, { _id: false })], required: true },
   subtotalCents: whole, shippingCents: whole, totalCents: whole,
   address: { fullName: text, phone: text, city: text, district: text, street: text, notes: { type: String, default: '' } },
-  payment: { method: { type: String, enum: PAYMENT_METHODS, required: true }, status: { type: String, enum: ['pending', 'paid', 'refunded', 'void'], required: true }, provider: { type: String, default: '' }, phone: { type: String, default: '' }, reference: { type: String, default: '' } },
+  payment: { method: { type: String, enum: PAYMENT_METHODS, required: true }, status: { type: String, enum: ['pending', 'paid', 'refunded', 'void'], required: true }, provider: { type: String, default: '' }, phone: { type: String, default: '' }, last4: { type: String, default: '' }, reference: { type: String, default: '' } },
   history: { type: [new Schema({ status: { type: String, enum: ORDER_STATUSES, required: true }, at: { type: Date, required: true }, note: { type: String, default: '' } }, { _id: false })], required: true },
 }, opts);
 orderSchema.index({ user: 1, createdAt: -1 });
@@ -80,6 +80,9 @@ helpSchema.index({ user: 1, updatedAt: -1 });
 helpSchema.index({ status: 1, updatedAt: -1 });
 const auditSchema = new Schema<IAudit>({ actor: ref('User'), actorName: text, action: text, target: text }, opts);
 auditSchema.index({ createdAt: -1 });
+const visitSchema = new Schema<IVisit>({ day: { type: String, required: true }, visitor: { type: String, required: true }, customer: { type: Boolean, default: false, required: true } }, opts);
+visitSchema.index({ day: 1, visitor: 1 }, { unique: true });
+visitSchema.index({ createdAt: 1 }, { expireAfterSeconds: 750 * 86_400 }); // Two years: enough to compare a year with the one before.
 
 export const User = mongoose.model('User', userSchema);
 export const Session = mongoose.model('Session', sessionSchema);
@@ -93,6 +96,7 @@ export const Review = mongoose.model('Review', reviewSchema);
 export const Notice = mongoose.model('Notice', noticeSchema);
 export const Help = mongoose.model('Help', helpSchema);
 export const Audit = mongoose.model('Audit', auditSchema);
+export const Visit = mongoose.model('Visit', visitSchema);
 
 export type WithId<T> = T & { _id: Types.ObjectId };
 export type UserDoc = HydratedDocument<IUser>;

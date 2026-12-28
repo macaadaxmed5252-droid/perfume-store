@@ -12,7 +12,7 @@ export function PinInput({ label, value, onChange, error, autoFocus }: { label: 
   return (
     <div><label htmlFor={id} className="mb-2 block text-sm font-medium">{label}</label>
       <div className="group relative w-fit">
-        <input id={id} type="password" inputMode="numeric" autoComplete="off" maxLength={4} autoFocus={autoFocus} value={value} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}e` : undefined} onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) onChange(e.target.value); }} className="absolute inset-0 z-10 w-full cursor-pointer opacity-0" />
+        <input id={id} type="password" inputMode="numeric" autoComplete="off" maxLength={4} autoFocus={autoFocus} data-focus={autoFocus || undefined} value={value} aria-invalid={Boolean(error)} aria-describedby={error ? `${id}e` : undefined} onChange={(e) => { if (/^\d{0,4}$/.test(e.target.value)) onChange(e.target.value); }} className="absolute inset-0 z-10 w-full cursor-pointer opacity-0" />
         <div aria-hidden className="flex gap-3">{[0, 1, 2, 3].map((i) => <span key={i} className={`grid h-15 w-13 place-items-center rounded-xl border-2 bg-white transition ${error ? 'border-danger' : i === Math.min(value.length, 3) ? 'border-sand group-focus-within:border-plum-700' : 'border-sand'}`}><span className={`size-3 rounded-full bg-plum-800 transition-transform duration-150 ${value[i] ? 'scale-100' : 'scale-0'}`} /></span>)}</div>
       </div>{error && <p id={`${id}e`} role="alert" className="mt-2 text-sm text-danger">{error}</p>}</div>
   );

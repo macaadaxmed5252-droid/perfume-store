@@ -1,5 +1,7 @@
 const usd = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const usd0 = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 });
+/** "Cash on delivery", "EVC Plus (test)" or "Mastercard ending 4444 (test)". */
+export const payName = (p: { method: string; provider: string; last4: string }) => (p.method === 'cod' ? 'Cash on delivery' : `${p.provider}${p.last4 && ` ending ${p.last4}`} (test)`);
 export const money = (cents: number) => usd.format(cents / 100);
 export const moneyShort = (cents: number) => usd0.format(cents / 100);
 export const date = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });

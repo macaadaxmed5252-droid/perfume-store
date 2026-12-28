@@ -21,13 +21,13 @@ export interface Order {
   id: string; number: string; status: OrderStatus; items: OrderItem[];
   subtotalCents: number; shippingCents: number; totalCents: number;
   address: Omit<Address, 'id' | 'isDefault' | 'label'>;
-  payment: { method: 'cod' | 'mobile_money_test'; status: 'pending' | 'paid' | 'refunded' | 'void'; provider: string; phone: string; reference: string };
+  payment: { method: 'cod' | 'mobile_money_test' | 'card_test'; status: 'pending' | 'paid' | 'refunded' | 'void'; provider: string; phone: string; /** Card payments only. */ last4: string; reference: string };
   history: { status: OrderStatus; at: string; note: string }[];
   customer?: { id: string; name: string; email: string } | null; createdAt: string;
   invoiceNumber: string; /** Null until the money is received. */ paidAt: string | null;
 }
 export interface Payment {
-  id: string; orderNumber: string; invoiceNumber: string; amountCents: number; status: 'paid' | 'refunded'; method: Order['payment']['method']; provider: string; reference: string;
+  id: string; orderNumber: string; invoiceNumber: string; amountCents: number; status: 'paid' | 'refunded'; method: Order['payment']['method']; provider: string; last4: string; reference: string;
   paidAt: string; refundedAt: string | null; bottles: number; customer?: { name: string; email: string } | null;
 }
 export interface PaymentPage extends Page<Payment> { paidCents: number; refundedCents: number; paidCount: number }
@@ -45,8 +45,8 @@ export interface AdminUser { id: string; name: string; email: string; phone: str
 export interface AuditEntry { id: string; actor: string; action: string; target: string; at: string }
 export interface Stats {
   days: number;
-  kpis: { salesCents: number; orders: number; customers: number; averageCents: number; prevSalesCents: number; prevOrders: number; prevCustomers: number };
-  daily: { date: string; salesCents: number; orders: number; users: number }[];
+  kpis: { salesCents: number; orders: number; customers: number; averageCents: number; prevSalesCents: number; prevOrders: number; prevCustomers: number; visitors: number; prevVisitors: number; /** Visitors who were signed in to a customer account. */ signedInVisitors: number };
+  daily: { date: string; salesCents: number; orders: number; users: number; visitors: number }[];
   byStatus: { status: OrderStatus; count: number }[];
   topProducts: { name: string; quantity: number; salesCents: number }[];
   lowStock: { id: string; name: string; sizeMl: number; stock: number }[];

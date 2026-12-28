@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Link } from 'react-router';
 import type { OrderStatus } from '@shared/schemas.ts';
 import type { Order } from '@shared/types.ts';
-import { cap, date, dateTime, money } from '../lib/format.ts';
+import { cap, date, dateTime, money, payName } from '../lib/format.ts';
 import { Totals } from '../pages/Bag.tsx';
 import { ProductVisual } from './Bottle.tsx';
 import { StatusBadge } from './ui.tsx';
@@ -29,7 +29,6 @@ export function Tracking({ order }: { order: Order }) {
 }
 const PAY = { pending: 'Pay on delivery', paid: 'Paid', refunded: 'Refunded', void: 'Not charged' };
 export function OrderBody({ order: o }: { order: Order }) {
-  const test = o.payment.method === 'mobile_money_test';
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_19rem]">
       <div className="space-y-6">
@@ -37,7 +36,7 @@ export function OrderBody({ order: o }: { order: Order }) {
         <section className="panel p-5 sm:p-6"><h2 className="display mb-2 text-2xl">Perfumes</h2><ul className="divide-y divide-sand">{o.items.map((i, n) => <li key={n} className="flex items-center gap-4 py-4"><ProductVisual item={i} className="h-20 w-16 rounded-lg" pad="p-1" /><div className="min-w-0 flex-1"><Link to={`/perfume/${i.slug}`} className="font-semibold hover:text-plum-700">{i.name}</Link><p className="text-sm text-muted">{i.brand}, {i.sizeMl} ml, {i.quantity} × {money(i.priceCents)}</p></div><p className="tabular-nums">{money(i.priceCents * i.quantity)}</p></li>)}</ul></section>
       </div>
       <div className="space-y-6">
-        <section className="panel p-5"><h2 className="display mb-4 text-xl">Payment</h2><Totals cart={o} /><p className="mt-4 text-sm"><span className="font-semibold">{PAY[o.payment.status]}</span><br />{test ? `${o.payment.provider} test payment, ${o.payment.phone}` : 'Cash on delivery'}{o.payment.reference && <><br /><span className="text-muted">Reference {o.payment.reference}</span></>}</p>{o.payment.status === 'pending' && <p className="mt-3 text-sm text-muted">The invoice is ready as soon as the cash is received.</p>}</section>
+        <section className="panel p-5"><h2 className="display mb-4 text-xl">Payment</h2><Totals cart={o} /><p className="mt-4 text-sm"><span className="font-semibold">{PAY[o.payment.status]}</span><br />{payName(o.payment)}{o.payment.phone && `, ${o.payment.phone}`}{o.payment.reference && <><br /><span className="text-muted">Reference {o.payment.reference}</span></>}</p>{o.payment.status === 'pending' && <p className="mt-3 text-sm text-muted">The invoice is ready as soon as the cash is received.</p>}</section>
         <section className="panel p-5 text-sm"><h2 className="display mb-3 text-xl">Delivery address</h2><p className="break-words">{o.address.fullName}<br />{o.address.street}<br />{o.address.district}, {o.address.city}<br />{o.address.phone}</p>{o.address.notes && <p className="mt-2 break-words text-muted">{o.address.notes}</p>}</section>
       </div>
     </div>

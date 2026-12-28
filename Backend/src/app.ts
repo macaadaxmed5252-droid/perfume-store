@@ -37,7 +37,7 @@ export function createApp(config: Pick<Config, 'production' | 'origins' | 'jwtSe
   api.use('/auth', authRoutes(limits));
   api.use('/account', accountRoutes(limits));
   api.use('/admin', adminRoutes());
-  api.use(catalogRoutes());
+  api.use(catalogRoutes(limits));
   api.use(shopperRoutes(limits));
   app.use('/api', api);
   app.use(() => { throw new AppError(404, 'NOT_FOUND', 'This address does not exist'); });

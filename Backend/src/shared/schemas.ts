@@ -1,11 +1,12 @@
 /** Validation rules used by BOTH the API and the browser forms. Keep free of Node imports. */
 import { z } from 'zod';
+import { bankCode, CARD_ENDINGS } from './cards.ts';
 
 export const GENDERS = ['women', 'men', 'unisex'] as const;
 export const CONCENTRATIONS = ['Parfum', 'Eau de Parfum', 'Eau de Toilette', 'Eau de Cologne', 'Perfume Oil'] as const;
 export const FAMILIES = ['Floral', 'Woody', 'Amber', 'Fresh', 'Citrus', 'Gourmand', 'Oud', 'Musk'] as const;
 export const ORDER_STATUSES = ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled'] as const;
-export const PAYMENT_METHODS = ['cod', 'mobile_money_test'] as const;
+export const PAYMENT_METHODS = ['cod', 'mobile_money_test', 'card_test'] as const;
 export const MOBILE_PROVIDERS = ['EVC Plus', 'eDahab', 'ZAAD', 'Sahal'] as const;
 export const SORTS = ['featured', 'newest', 'price_asc', 'price_desc', 'rating', 'bestselling'] as const;
 export const BOTTLE_SHAPES = ['tall', 'round', 'square', 'flask', 'arch'] as const;
@@ -102,11 +103,14 @@ export const checkoutSchema = z.strictObject({
   payment: z.discriminatedUnion('method', [
     z.strictObject({ method: z.literal('cod') }),
     z.strictObject({ method: z.literal('mobile_money_test'), provider: z.enum(MOBILE_PROVIDERS), phone: somaliMobile }),
+    z.strictObject({ method: z.literal('card_test'), last4: z.enum(CARD_ENDINGS), bankCode }),
   ]),
   pin,
   expectedTotalCents: wholeNumber('Total', 1, 100_000_000),
   idempotencyKey: z.uuid('Invalid request key'),
 });
+/** A random id the browser keeps, so one person counts once a day. */
+export const visitSchema = z.strictObject({ visitor: z.uuid('Invalid visitor') });
 export const cancelSchema = z.strictObject({ reason: words('Reason', 3, 200) });
 export const MAX_RECENT = 12;
 export const recentSchema = z.strictObject({ ids: z.array(objectId).min(1).max(MAX_RECENT) });

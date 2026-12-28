@@ -26,7 +26,7 @@ interface FieldProps { label: string; name?: string; value: string; onChange: (v
 /** `allow` stops characters of the wrong kind while typing, e.g. letters in a number field. */
 export function Field({ label, error, hint, value, onChange, type = 'text', rows, allow, ...rest }: FieldProps) {
   const id = useId(), [shown, setShown] = useState(false);
-  const common = { id, value, 'aria-invalid': Boolean(error), 'aria-describedby': error || hint ? `${id}-help` : undefined, ...rest };
+  const common = { id, value, 'aria-invalid': Boolean(error), 'aria-describedby': error || hint ? `${id}-help` : undefined, 'data-focus': rest.autoFocus || undefined, ...rest };
   const change = (v: string) => { if (!allow || v === '' || allow.test(v)) onChange(v); };
   return (
     <div>
@@ -71,9 +71,10 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
 export const FormError = ({ children }: { children?: ReactNode }) => (children ? <p role="alert" className="flex items-start gap-2 rounded-xl bg-danger-soft px-4 py-3 text-sm text-danger"><CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />{children}</p> : null);
 
 /** Native dialog: focus trap, Escape and background inertness come from the browser. */
+/** The browser would focus the Close button first, so a field with autoFocus is marked with data-focus and wins. */
 export function Modal({ open, onClose, title, children, wide, side }: { open: boolean; onClose: () => void; title: string; children: ReactNode; wide?: boolean; side?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId();
-  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) d.showModal(); if (!open && d.open) d.close(); }, [open]);
+  useEffect(() => { const d = ref.current; if (!d) return; if (open && !d.open) { d.showModal(); d.querySelector<HTMLElement>('[data-focus]')?.focus(); } if (!open && d.open) d.close(); }, [open]);
   return (
     <dialog ref={ref} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === ref.current) onClose(); }}
       className={`overflow-y-auto bg-ivory p-0 text-ink opacity-0 shadow-2xl transition-all transition-discrete duration-300 ease-silk backdrop:bg-plum-950/50 open:opacity-100 starting:open:opacity-0 ${side ? 'm-0 mr-auto h-dvh max-h-none w-[min(26rem,calc(100%-2.5rem))] rounded-r-3xl starting:open:-translate-x-12' : `m-auto max-h-[90dvh] w-[calc(100%-2rem)] rounded-3xl starting:open:translate-y-6 ${wide ? 'max-w-2xl' : 'max-w-md'}`}`}>

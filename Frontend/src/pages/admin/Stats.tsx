@@ -11,7 +11,7 @@ import { api } from '../../lib/api.ts';
 import { cap, money, moneyShort } from '../../lib/format.ts';
 
 /** Each way to pay keeps its colour, whatever its rank. */
-const PAY: Record<string, string> = { 'Cash on delivery': '#7b3f94', 'EVC Plus': '#c08a30', eDahab: '#cf5577', ZAAD: '#8f4216', Sahal: '#b48fd6' };
+const PAY: Record<string, string> = { 'Cash on delivery': '#7b3f94', 'EVC Plus': '#c08a30', eDahab: '#cf5577', ZAAD: '#8f4216', Sahal: '#b48fd6', Mastercard: '#2f7f86' };
 const MARK = '#7b3f94', INK = '#6c5d72', LINE = '#ece1d9';
 const day = (d: string) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
 const axis = { tick: { fill: INK, fontSize: 12 }, tickLine: false, axisLine: false } as const;
@@ -61,7 +61,7 @@ function Money({ money: m }: { money: Stats['money'] }) {
 /** A full year has too many days for one chart, so it is shown week by week. */
 function weekly(days: Stats['daily']): Stats['daily'] {
   const out: Stats['daily'] = [];
-  for (let i = days.length; i > 0; i -= 7) { const w = days.slice(Math.max(0, i - 7), i); out.unshift({ date: w[0]!.date, salesCents: w.reduce((n, d) => n + d.salesCents, 0), orders: w.reduce((n, d) => n + d.orders, 0), users: w.reduce((n, d) => n + d.users, 0) }); }
+  for (let i = days.length; i > 0; i -= 7) { const w = days.slice(Math.max(0, i - 7), i); out.unshift({ date: w[0]!.date, salesCents: w.reduce((n, d) => n + d.salesCents, 0), orders: w.reduce((n, d) => n + d.orders, 0), users: w.reduce((n, d) => n + d.users, 0), visitors: w.reduce((n, d) => n + d.visitors, 0) }); }
   return out;
 }
 export default function StatsPage() {
@@ -75,7 +75,7 @@ export default function StatsPage() {
     <div className={`transition-opacity ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
       <PageTitle title="Dashboard"><div role="group" aria-label="Period" className="flex rounded-full border border-sand bg-white p-1">{[7, 30, 90, 365].map((d) => <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className="min-h-9 rounded-full px-4 text-sm font-medium transition aria-pressed:bg-plum-700 aria-pressed:text-white">{d === 365 ? '1 year' : `${d} days`}</button>)}</div></PageTitle>
       <NewOrders />
-      <dl className="panel mb-6 grid grid-cols-2 gap-y-6 py-5 xl:grid-cols-4 xl:divide-x xl:divide-sand"><Kpi label="Sales" value={money(k.salesCents)} now={k.salesCents} before={k.prevSalesCents} /><Kpi label="Orders" value={String(k.orders)} now={k.orders} before={k.prevOrders} /><Kpi label="New customers" value={String(k.customers)} now={k.customers} before={k.prevCustomers} /><Kpi label="Average order" value={money(k.averageCents)} /></dl>
+      <dl className="panel mb-6 grid grid-cols-2 gap-y-6 py-5 xl:grid-cols-5 xl:divide-x max-xl:[&>:first-child]:col-span-2 xl:divide-sand"><Kpi label="Sales" value={money(k.salesCents)} now={k.salesCents} before={k.prevSalesCents} /><Kpi label="Visitors" value={k.visitors.toLocaleString('en-US')} now={k.visitors} before={k.prevVisitors} /><Kpi label="Orders" value={String(k.orders)} now={k.orders} before={k.prevOrders} /><Kpi label="New customers" value={String(k.customers)} now={k.customers} before={k.prevCustomers} /><Kpi label="Average order" value={money(k.averageCents)} /></dl>
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2"><SalesPerformance /></div>
         <Payments rows={s.byPayment} />
@@ -86,6 +86,8 @@ export default function StatsPage() {
         <Bars title="Sales by scent family" note="Perfumes only, without delivery" unit="Sales" rows={s.byFamily.map((x) => ({ name: x.name, value: x.salesCents }))} format={moneyShort} />
         <Bars title="Sales by brand" note="Perfumes only, without delivery" unit="Sales" rows={s.byBrand.map((x) => ({ name: x.name, value: x.salesCents }))} format={moneyShort} />
         <Bars title="Sales by city" note="Where orders are delivered" unit="Sales" rows={s.byCity.map((x) => ({ name: x.name, value: x.salesCents }))} format={moneyShort} />
+        <div className="min-w-0 xl:col-span-3"><Chart title={`Visitors per ${per}`} note={`${s.daily.at(-1)!.visitors} today. Each person counts once a day. ${k.signedInVisitors} of ${k.visitors} were signed in as customers.`} head={[first, 'Visitors']} rows={series.map((d) => [day(d.date), String(d.visitors)] as const)} empty={!k.visitors} height={240}>
+          <BarChart data={series} margin={{ top: 8, right: 0, left: 0 }}><CartesianGrid vertical={false} stroke={LINE} />{xAxis}<YAxis width={36} allowDecimals={false} {...axis} /><Tooltip content={<Tip format={(v) => `${v} ${v === 1 ? 'visitor' : 'visitors'}`} />} cursor={{ fill: '#f3eaf6' }} /><Bar dataKey="visitors" fill={MARK} maxBarSize={22} radius={[4, 4, 0, 0]} /></BarChart></Chart></div>
         <div className="min-w-0 xl:col-span-2"><Chart title="Best sellers" note="Bottles sold" head={['Perfume', 'Bottles and sales']} rows={s.topProducts.map((p) => [p.name, `${p.quantity} (${money(p.salesCents)})`] as const)} empty={!s.topProducts.length}>
           <BarChart data={s.topProducts} layout="vertical" margin={{ left: 0, right: 32 }}><XAxis type="number" hide allowDecimals={false} /><YAxis type="category" dataKey="name" width={124} {...axis} /><Tooltip content={<Tip format={(v) => `${v} bottles`} />} cursor={{ fill: '#f3eaf6' }} /><Bar dataKey="quantity" fill={MARK} barSize={18} radius={[0, 4, 4, 0]}><LabelList dataKey="quantity" position="right" fill={INK} fontSize={12} /></Bar></BarChart></Chart></div>
         <Chart title={`New customers per ${per}`} note="Accounts created" head={[first, 'Customers']} rows={series.map((d) => [day(d.date), String(d.users)] as const)} empty={!k.customers}>

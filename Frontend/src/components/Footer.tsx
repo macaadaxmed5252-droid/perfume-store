@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUp, ArrowUpRight, AtSign, Banknote, Heart, House, Info, KeyRound, LayoutDashboard, LifeBuoy, MapPin, MapPinned, MessageCircle, Package, Phone, ShoppingBag, Smartphone, Truck, type LucideIcon } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, AtSign, Banknote, CreditCard, Heart, House, Info, KeyRound, LayoutDashboard, LifeBuoy, MapPin, MapPinned, MessageCircle, Package, Phone, ShoppingBag, Smartphone, Truck, type LucideIcon } from 'lucide-react';
 import { Link } from 'react-router';
 import { FREE_SHIPPING_CENTS } from '@shared/schemas.ts';
 import type { Taxonomy } from '@shared/types.ts';
@@ -45,7 +45,7 @@ export function Footer() {
           {CONTACT.city && <p className="mt-4 flex items-center gap-2"><MapPin className="size-4 text-champagne" aria-hidden />{CONTACT.city}</p>}
           {REACH.length > 0 && <ul className="mt-5 flex flex-wrap gap-2">{REACH.map(([, Icon, label, href]) => <li key={label}><a href={href} rel="noreferrer" className="inline-flex min-h-11 items-center gap-2 rounded-full border border-white/20 px-4 text-sm text-white transition hover:border-champagne hover:bg-white/5"><Icon className="size-4 text-champagne" aria-hidden />{label}</a></li>)}</ul>}
           <h2 className="mt-7 text-sm font-semibold text-white">Ways to pay</h2>
-          <ul className="mt-2.5 flex flex-wrap gap-2 text-sm">{([[Banknote, 'Cash on delivery'], [Smartphone, 'Mobile money']] as const).map(([Icon, l]) => <li key={l} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-white/8 px-3 text-white"><Icon className="size-4 text-champagne" aria-hidden />{l}</li>)}</ul>
+          <ul className="mt-2.5 flex flex-wrap gap-2 text-sm">{([[Banknote, 'Cash on delivery'], [Smartphone, 'Mobile money'], [CreditCard, 'Mastercard']] as const).map(([Icon, l]) => <li key={l} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-white/8 px-3 text-white"><Icon className="size-4 text-champagne" aria-hidden />{l}</li>)}</ul>
         </div>
         <Column title="Shop" links={Object.values(CAMPAIGN).map((c) => [c.to, c.nav] as const)} />
         {collections.length > 0 && <Column title="Collections" links={collections} />}

@@ -14,7 +14,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-4a1d5c?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express_5-c9a46a?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-c9a46a?style=for-the-badge&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/API_tests-100-c9a46a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/API_tests-113-c9a46a?style=for-the-badge)
 
 [Screenshots](#screenshots) · [Features](#features) · [Built with](#built-with) · [Getting started](#getting-started) · [Deployment](#deployment)
 
@@ -54,7 +54,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 
 - **Find a scent** by brand, name, note, scent family, strength or price. Accents do not matter: `hermes` finds *Hermès*.
 - **Shop as a guest.** The bag is saved and joins the account after signing in.
-- **Check out** with cash on delivery or mobile money (sandbox), confirmed with a 4-digit PIN.
+- **Check out** with cash on delivery, mobile money or Mastercard (both sandbox), confirmed with a 4-digit PIN.
 - **Follow every order**, cancel it before it is packed, and download a PDF invoice once it is paid.
 - **Get notified** in the store at every step of an order, from confirmed to delivered.
 - **Review** each perfume with stars once it has arrived.
@@ -63,7 +63,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 
 ### For the admin
 
-- **Dashboard** with sales, orders, customers, brands, cities and payment methods, all computed from real orders.
+- **Dashboard** with visitors, sales, orders, customers, brands, cities and payment methods, all computed from real orders.
 - **Products** with photos, sizes, prices, stock and low-stock warnings.
 - **Orders** that move step by step from placed to delivered.
 - **New orders** on top with the minutes since they came in, and a "Too late" mark after 60 minutes without an answer.
@@ -223,13 +223,14 @@ npx wrangler secret put PROXY_SECRET
 - Run `npm run samples:remove` if you added sample customers.
 - Set your real prices and stock in the admin area.
 - Add your phone, city and social links to `CONTACT` in `Frontend/src/lib/brand.ts`.
-- Connect a real payment gateway in place of `chargeSandbox` in `Backend/src/services/orders.ts`.
+- Connect a real payment gateway in place of `chargeSandbox` and `chargeTestCard` in `Backend/src/services/orders.ts`.
 
 </details>
 
 ## Good to know
 
-- **Mobile money is a sandbox.** No money moves, and numbers ending in `0000` are declined on purpose.
+- **Mobile money and Mastercard are a sandbox.** No money moves. Mobile numbers ending in `0000` are declined on purpose. For cards, use `5555 5555 5555 4444` with bank code `123456` (`5105 1051 0510 5100` is declined). Real cards are refused in the browser and never reach the API.
+- **Visitors** are counted once a day per browser with a random id. No IP address is stored.
 - **There is no email service.** An admin resets a forgotten password from *Users* and shares the temporary one.
 - **To rename the store**, change `Frontend/src/lib/brand.ts`, `Frontend/index.html` and `Frontend/src/components/Logo.tsx`.
 

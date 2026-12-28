@@ -7,9 +7,10 @@ import { orderDto, productDto, type PopulatedProduct } from '../services/dto.ts'
 import { changeStatus, placeOrder, priceCart, readCart, setCartItem } from '../services/orders.ts';
 import { addMessage, listHelp, readHelp } from '../services/help.ts';
 import { noticeDto } from '../services/notices.ts';
+import { countVisit } from '../services/visits.ts';
 import { listPayments } from '../services/payments.ts';
 import { imageUrl, usesCloudinary } from '../services/images.ts';
-import { cancelSchema, cartItemSchema, cartItemsSchema, cartQuantitySchema, checkoutSchema, helpMessageSchema, helpSchema, idsQuerySchema, MAX_RECENT, pageQuerySchema, productQuerySchema, readNoticesSchema, recentSchema, reviewSchema, slugSchema, USER_CANCELLABLE, type SORTS } from '../shared/schemas.ts';
+import { cancelSchema, cartItemSchema, cartItemsSchema, cartQuantitySchema, checkoutSchema, helpMessageSchema, helpSchema, idsQuerySchema, MAX_RECENT, pageQuerySchema, productQuerySchema, readNoticesSchema, recentSchema, reviewSchema, slugSchema, USER_CANCELLABLE, visitSchema, type SORTS } from '../shared/schemas.ts';
 import type { MyReviews, Page, Review as ReviewDto, Taxonomy } from '../shared/types.ts';
 
 export const pageOf = <T>(items: T[], page: number, size: number, total: number): Page<T> => ({ items, page, total, pages: Math.max(1, Math.ceil(total / size)) });
@@ -40,8 +41,9 @@ export async function taxonomyList(model: typeof Brand, field: 'brand' | 'catego
   return rows.map((t) => ({ id: String(t._id), name: t.name, slug: t.slug, description: t.description, productCount: by.get(String(t._id)) ?? 0 }));
 }
 
-export function catalogRoutes() {
+export function catalogRoutes(limits: boolean) {
   const r = Router();
+  r.post('/visits', rateLimit(limits ? 60 : 10_000, 10 * 60_000), async (req, res) => { await countVisit(parse(visitSchema, req.body).visitor, req.user); res.status(204).end(); });
   r.get('/catalog', async (_req, res) => {
     const [brands, categories] = await Promise.all([taxonomyList(Brand, 'brand', true), taxonomyList(Category, 'category', true)]);
     res.json({ brands, categories });

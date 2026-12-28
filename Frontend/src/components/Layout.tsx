@@ -5,6 +5,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import type { Role } from '@shared/schemas.ts';
 import { CAMPAIGN } from '../lib/scenes.ts';
 import { useSession } from '../lib/session.tsx';
+import { useVisit } from '../lib/visit.ts';
 import { useNewOrderAlert, useUnread, useWaiting } from '../lib/waiting.ts';
 import { Footer } from './Footer.tsx';
 import { Logo } from './Logo.tsx';
@@ -28,6 +29,7 @@ export function StoreLayout() {
   const here = location.pathname + location.search;
   useEffect(() => { setMenu(false); setSearch(false); }, [here]);
   const find = (e: FormEvent) => { e.preventDefault(); if (q.trim()) navigate(`/shop?q=${encodeURIComponent(q.trim())}`); };
+  useVisit();
   const home = user ? (user.role === 'admin' ? '/admin' : '/account') : '/login';
   return (
     <div className="flex min-h-dvh flex-col">
