@@ -65,6 +65,7 @@ const orderSchema = new Schema<IOrder>({
 orderSchema.index({ user: 1, createdAt: -1 });
 orderSchema.index({ user: 1, idempotencyKey: 1 }, { unique: true });
 orderSchema.index({ createdAt: -1 });
+orderSchema.index({ status: 1, createdAt: -1 });
 
 const reviewSchema = new Schema<IReview>({ product: ref('Product'), user: ref('User'), rating: { ...whole, min: 1, max: 5 }, title: { type: String, default: '', trim: true }, comment: { type: String, default: '', trim: true } }, opts);
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });

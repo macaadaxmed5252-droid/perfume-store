@@ -5,7 +5,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react
 import type { Role } from '@shared/schemas.ts';
 import { CAMPAIGN } from '../lib/scenes.ts';
 import { useSession } from '../lib/session.tsx';
-import { useUnread, useWaiting } from '../lib/waiting.ts';
+import { useNewOrderAlert, useUnread, useWaiting } from '../lib/waiting.ts';
 import { Footer } from './Footer.tsx';
 import { Logo } from './Logo.tsx';
 import { NoticeAlert } from './NoticeAlert.tsx';
@@ -79,6 +79,7 @@ export function RequireRole({ role, children }: { role: Role; children: ReactNod
 export type SideLink = readonly [to: string, label: string, icon: typeof User];
 export function Dashboard({ links, admin }: { links: readonly SideLink[]; admin?: boolean }) {
   const { user, logout, wished } = useSession(), navigate = useNavigate(), waiting = useWaiting(Boolean(admin)), unread = useUnread();
+  useNewOrderAlert(waiting);
   const counts: Record<string, number | undefined> = { '/account/wishlist': wished.size, '/account/notifications': unread?.count, '/admin/orders': waiting?.orders, '/admin/help': waiting?.help };
   // On phones the menu scrolls sideways: bring the open page into view.
   const menu = useRef<HTMLElement>(null), { pathname } = useLocation();
@@ -87,7 +88,7 @@ export function Dashboard({ links, admin }: { links: readonly SideLink[]; admin?
   const idle = admin ? 'text-orchid-200 hover:bg-white/10 hover:text-white' : 'text-ink/80 hover:bg-orchid-100';
   const nav = (
     <>
-      {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/admin' || to === '/account'} className={({ isActive }) => `${item} ${isActive ? (admin ? 'bg-ivory text-plum-800' : 'bg-plum-700 text-white') : idle}`}><Icon className="size-4.5" aria-hidden />{label}{(counts[to] ?? 0) > 0 && <span className="ml-auto rounded-full bg-champagne px-2 text-xs leading-5 font-bold text-plum-950">{counts[to]}</span>}</NavLink>)}
+      {links.map(([to, label, Icon]) => <NavLink key={to} to={to} end={to === '/admin' || to === '/account'} className={({ isActive }) => `${item} ${isActive ? (admin ? 'bg-ivory text-plum-800' : 'bg-plum-700 text-white') : idle}`}><Icon className="size-4.5" aria-hidden />{label}{(counts[to] ?? 0) > 0 && <span className={`ml-auto rounded-full px-2 text-xs leading-5 font-bold ${to === '/admin/orders' && waiting?.late ? 'bg-danger text-white' : 'bg-champagne text-plum-950'}`}>{counts[to]}</span>}</NavLink>)}
       {admin && <Link to="/" className={`${item} ${idle}`}><Store className="size-4.5" aria-hidden />View store</Link>}
       <button type="button" className={`${item} ${idle}`} onClick={() => { navigate('/'); void logout(); }}><LogOut className="size-4.5" aria-hidden />Sign out</button>
     </>

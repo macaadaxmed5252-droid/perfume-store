@@ -12,13 +12,15 @@ import { notifyReply } from '../services/notices.ts';
 import { changeStatus } from '../services/orders.ts';
 import { listPayments } from '../services/payments.ts';
 import { performance, storeStats } from '../services/stats.ts';
-import { adminHelpQuerySchema, adminOrderQuerySchema, adminProductQuerySchema, adminUserQuerySchema, helpReplySchema, helpStatusSchema, orderStatusSchema, pageQuerySchema, performanceQuerySchema, productSchema, statsQuerySchema, taxonomySchema, userUpdateSchema, type ProductInput } from '../shared/schemas.ts';
-import type { AdminUser, AuditEntry, Review as ReviewDto } from '../shared/types.ts';
+import { adminHelpQuerySchema, adminOrderQuerySchema, adminProductQuerySchema, adminUserQuerySchema, helpReplySchema, helpStatusSchema, LATE_MINUTES, orderStatusSchema, pageQuerySchema, performanceQuerySchema, productSchema, statsQuerySchema, taxonomySchema, userUpdateSchema, type ProductInput } from '../shared/schemas.ts';
+import type { AdminUser, AuditEntry, Review as ReviewDto, Waiting } from '../shared/types.ts';
 import { asProducts, findProducts, pageOf, refreshRating, searchFilter, taxonomyList } from './store.ts';
 
 const SIZE = 12;
 export const LOW_STOCK = 5;
 const audit = (req: Request, action: string, target: string) => { const u = currentUser(req); return Audit.create({ actor: u._id, actorName: u.name, action, target }); };
+/** Placed, and without an answer for too long. */
+const lateOrders = () => ({ status: 'placed' as const, createdAt: { $lte: new Date(Date.now() - LATE_MINUTES * 60_000) } });
 const isDuplicate = (e: unknown) => (e as { code?: number }).code === 11000;
 
 async function uniqueSlug(model: typeof Product | typeof Brand, name: string) {
@@ -47,8 +49,8 @@ export function adminRoutes() {
 
   /** The numbers on the menu: what still needs the store's attention. */
   r.get('/waiting', async (_req, res) => {
-    const [orders, help] = await Promise.all([Order.countDocuments({ status: 'placed' }), Help.countDocuments({ status: 'open' })]);
-    res.json({ orders, help });
+    const [orders, late, help, newest] = await Promise.all([Order.countDocuments({ status: 'placed' }), Order.countDocuments(lateOrders()), Help.countDocuments({ status: 'open' }), Order.findOne({ status: 'placed' }).sort({ createdAt: -1 }).select('number').lean()]);
+    res.json({ orders, late, help, newest: newest && { id: String(newest._id), number: newest.number } } satisfies Waiting);
   });
 
   r.get('/products', async (req, res) => {
@@ -135,7 +137,8 @@ export function adminRoutes() {
   r.get('/orders', async (req, res) => {
     const q = parse(adminOrderQuerySchema, req.query);
     const filter: Record<string, unknown> = {};
-    if (q.status) filter['status'] = q.status;
+    if (q.late) Object.assign(filter, lateOrders());
+    else if (q.status) filter['status'] = q.status;
     if (q.q) {
       const rx = new RegExp(escapeRegex(q.q), 'i');
       filter['$or'] = [{ number: rx }, { 'address.phone': rx }, { user: { $in: await User.find({ $or: [{ name: rx }, { email: rx }] }).distinct('_id') } }];

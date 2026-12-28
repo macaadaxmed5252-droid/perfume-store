@@ -14,7 +14,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind_4-4a1d5c?style=for-the-badge&logo=tailwindcss&logoColor=white)
 ![Express](https://img.shields.io/badge/Express_5-c9a46a?style=for-the-badge&logo=express&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-c9a46a?style=for-the-badge&logo=mongodb&logoColor=white)
-![Tests](https://img.shields.io/badge/API_tests-99-c9a46a?style=for-the-badge)
+![Tests](https://img.shields.io/badge/API_tests-100-c9a46a?style=for-the-badge)
 
 [Screenshots](#screenshots) · [Features](#features) · [Built with](#built-with) · [Getting started](#getting-started) · [Deployment](#deployment)
 
@@ -66,6 +66,7 @@ A complete perfume store: a storefront, secure checkout and an admin dashboard.<
 - **Dashboard** with sales, orders, customers, brands, cities and payment methods, all computed from real orders.
 - **Products** with photos, sizes, prices, stock and low-stock warnings.
 - **Orders** that move step by step from placed to delivered.
+- **New orders** on top with the minutes since they came in, and a "Too late" mark after 60 minutes without an answer.
 - **Help requests**: answer customers, mark requests as solved, and see on the menu what is waiting.
 - **Customers, reviews, brands and categories**, plus an activity log of admin changes.
 

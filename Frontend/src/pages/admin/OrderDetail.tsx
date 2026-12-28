@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router';
 import { NEXT_STATUS, orderStatusSchema, type OrderStatus } from '@shared/schemas.ts';
 import type { Order } from '@shared/types.ts';
 import { InvoiceActions } from '../../components/Invoice.tsx';
+import { OrderAge } from '../../components/NewOrders.tsx';
 import { OrderBody } from '../../components/Orders.tsx';
 import { useToast } from '../../components/toast.tsx';
 import { Button, Failed, Field, FormError, Modal, PageTitle, Rows, StatusBadge } from '../../components/ui.tsx';
@@ -22,5 +23,5 @@ export default function OrderDetail() {
   if (q.isPending) return <Rows />;
   if (q.isError) return <Failed error={q.error} retry={() => void q.refetch()} />;
   const o = q.data;
-  return <><Link to="/admin/orders" className="link mb-3 inline-block text-sm">All orders</Link><PageTitle title={o.number}><div className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} />{o.paidAt && <InvoiceActions id={o.id} order={o} admin />}{NEXT_STATUS[o.status].map((s) => <Button key={s} small look={s === 'cancelled' ? 'danger' : 'primary'} onClick={() => setStep(s)}>{VERB[s]}</Button>)}</div></PageTitle><p className="-mt-3 mb-6 text-muted">{o.customer ? `${o.customer.name}, ${o.customer.email}` : 'Deleted user'}</p><OrderBody order={o} /><Modal open={step !== null} onClose={() => setStep(null)} title={step ? VERB[step] : ''}>{step && <StepForm id={id} status={step} onDone={() => setStep(null)} />}</Modal></>;
+  return <><Link to="/admin/orders" className="link mb-3 inline-block text-sm">All orders</Link><PageTitle title={o.number}><div className="flex flex-wrap items-center gap-2"><StatusBadge status={o.status} />{o.paidAt && <InvoiceActions id={o.id} order={o} admin />}{NEXT_STATUS[o.status].map((s) => <Button key={s} small look={s === 'cancelled' ? 'danger' : 'primary'} onClick={() => setStep(s)}>{VERB[s]}</Button>)}</div></PageTitle><p className="-mt-3 mb-3 text-muted">{o.customer ? `${o.customer.name}, ${o.customer.email}` : 'Deleted user'}</p><div className="mb-6 text-sm"><OrderAge order={o} /></div><OrderBody order={o} /><Modal open={step !== null} onClose={() => setStep(null)} title={step ? VERB[step] : ''}>{step && <StepForm id={id} status={step} onDone={() => setStep(null)} />}</Modal></>;
 }

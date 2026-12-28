@@ -39,6 +39,8 @@ export interface HelpRequest {
   id: string; topic: (typeof HELP_TOPICS)[number]; status: (typeof HELP_STATUSES)[number]; order: { id: string; number: string } | null;
   messages: { from: 'customer' | 'store'; text: string; at: string }[]; customer?: { name: string; email: string } | null; createdAt: string; updatedAt: string;
 }
+/** What the store still has to answer. */
+export interface Waiting { orders: number; late: number; help: number; newest: { id: string; number: string } | null }
 export interface AdminUser { id: string; name: string; email: string; phone: string; role: Role; isActive: boolean; avatarUrl: string | null; orderCount: number; createdAt: string }
 export interface AuditEntry { id: string; actor: string; action: string; target: string; at: string }
 export interface Stats {

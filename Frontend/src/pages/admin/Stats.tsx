@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, LabelList, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import type { Stats } from '@shared/types.ts';
 import { SalesPerformance } from '../../components/SalesPerformance.tsx';
+import { NewOrders } from '../../components/NewOrders.tsx';
 import { Failed, PageTitle, Rows } from '../../components/ui.tsx';
 import { api } from '../../lib/api.ts';
 import { cap, money, moneyShort } from '../../lib/format.ts';
@@ -73,6 +74,7 @@ export default function StatsPage() {
   return (
     <div className={`transition-opacity ${q.isPlaceholderData ? 'opacity-60' : ''}`}>
       <PageTitle title="Dashboard"><div role="group" aria-label="Period" className="flex rounded-full border border-sand bg-white p-1">{[7, 30, 90, 365].map((d) => <button key={d} type="button" aria-pressed={d === days} onClick={() => setDays(d)} className="min-h-9 rounded-full px-4 text-sm font-medium transition aria-pressed:bg-plum-700 aria-pressed:text-white">{d === 365 ? '1 year' : `${d} days`}</button>)}</div></PageTitle>
+      <NewOrders />
       <dl className="panel mb-6 grid grid-cols-2 gap-y-6 py-5 xl:grid-cols-4 xl:divide-x xl:divide-sand"><Kpi label="Sales" value={money(k.salesCents)} now={k.salesCents} before={k.prevSalesCents} /><Kpi label="Orders" value={String(k.orders)} now={k.orders} before={k.prevOrders} /><Kpi label="New customers" value={String(k.customers)} now={k.customers} before={k.prevCustomers} /><Kpi label="Average order" value={money(k.averageCents)} /></dl>
       <div className="grid gap-5 xl:grid-cols-3">
         <div className="min-w-0 xl:col-span-2"><SalesPerformance /></div>

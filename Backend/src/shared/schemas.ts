@@ -23,6 +23,9 @@ export const NEXT_STATUS: Record<OrderStatus, readonly OrderStatus[]> = {
   delivered: [],
   cancelled: [],
 };
+/** A new order without any answer from the store for this long is too late. */
+export const LATE_MINUTES = 60;
+export const isLate = (o: { status: OrderStatus; createdAt: string }, now: number) => o.status === 'placed' && now - Date.parse(o.createdAt) >= LATE_MINUTES * 60_000;
 export const USER_CANCELLABLE: readonly OrderStatus[] = ['placed', 'confirmed'];
 
 export const MAX_QTY = 10;
@@ -158,7 +161,7 @@ export const productQuerySchema = z.strictObject({
 }).refine((v) => v.min === undefined || v.max === undefined || v.min <= v.max, { path: ['max'], message: 'Maximum price must not be below the minimum' });
 export const pageQuerySchema = z.strictObject({ page });
 export const adminProductQuerySchema = z.strictObject({ q: search, page, state: z.enum(['active', 'hidden', 'low']).optional() });
-export const adminOrderQuerySchema = z.strictObject({ q: search, page, status: z.enum(ORDER_STATUSES).optional() });
+export const adminOrderQuerySchema = z.strictObject({ q: search, page, status: z.enum(ORDER_STATUSES).optional(), late: z.literal('1').optional() });
 export const adminHelpQuerySchema = z.strictObject({ page, status: z.enum(HELP_STATUSES).optional() });
 export const adminUserQuerySchema = z.strictObject({ q: search, page, role: z.enum(ROLES).optional() });
 export const statsQuerySchema = z.strictObject({ days: z.enum(['7', '30', '90', '365']).default('30').transform(Number) });

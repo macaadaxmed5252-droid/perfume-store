@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { Order } from '../src/models/index.ts';
+import { LATE_MINUTES } from '../src/shared/schemas.ts';
 import { admin, buy, Client, product, shopper, useApi } from './helpers.ts';
 useApi();
 const move = async (a: Client, id: string, ...steps: string[]) => { for (const status of steps) expect((await a.patch(`/admin/orders/${id}/status`, { status, note: '' })).status).toBe(200); };
@@ -53,11 +55,30 @@ describe('my reviews', () => {
   });
 });
 
+describe('new orders', () => {
+  it('announces the newest, and calls it late only while nobody answered', async () => {
+    const s = await shopper(true), a = await admin(), p = await product('soft-orris'), start = (await a.get('/admin/waiting')).body;
+    const old = (await buy(s, p)).body.order, fresh = (await buy(s, p)).body.order;
+    expect((await a.get('/admin/waiting')).body).toMatchObject({ orders: start.orders + 2, late: start.late, newest: { id: fresh.id, number: fresh.number } });
+    const age = (min: number) => Order.collection.updateOne({ number: old.number }, { $set: { createdAt: new Date(Date.now() - min * 60_000) } });
+    await age(LATE_MINUTES - 1);
+    expect((await a.get('/admin/waiting')).body.late).toBe(start.late);
+    await age(LATE_MINUTES + 1);
+    expect((await a.get('/admin/waiting')).body.late).toBe(start.late + 1);
+    const late = (await a.get('/admin/orders?late=1')).body.items.map((o: any) => o.id);
+    expect(late).toContain(old.id);
+    expect(late).not.toContain(fresh.id);
+    expect((await a.get('/admin/orders')).body.items[0].id).toBe(fresh.id);
+    await move(a, old.id, 'confirmed');
+    expect((await a.get('/admin/waiting')).body.late).toBe(start.late);
+  });
+});
+
 describe('help', () => {
   it('carries a complaint to the store and the answer back', async () => {
     const s = await shopper(true), a = await admin(), order = (await buy(s, await product('white-oud'))).body.order, start = (await a.get('/admin/waiting')).body;
     const { id } = (await s.c.post('/help', { topic: 'Damaged or wrong perfume', orderId: order.id, message: 'The cap is broken.' })).body;
-    expect((await a.get('/admin/waiting')).body).toEqual({ orders: start.orders, help: start.help + 1 });
+    expect((await a.get('/admin/waiting')).body).toMatchObject({ orders: start.orders, help: start.help + 1 });
     expect((await a.get('/admin/help?status=open')).body.items[0]).toMatchObject({ id, customer: { email: s.email }, order: { number: order.number } });
     const answered = await a.post(`/admin/help/${id}/messages`, { message: 'We will send a new one.', solved: true });
     expect(answered.body.help).toMatchObject({ status: 'solved', messages: [{ from: 'customer' }, { from: 'store', text: 'We will send a new one.' }] });
